@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { TodoResponse } from '$lib/api/client';
+	import type { TodoResponse } from '#lib/api/client.ts';
 
 	interface Props {
 		todo: TodoResponse;
@@ -59,8 +59,10 @@
 					<dd>
 						<a
 							href={resolve('/lists/[listId]', { listId: todo.todoListId })}
-							class="text-indigo-600 hover:underline">{todo.todoListId}</a
+							class="text-indigo-600 hover:underline"
 						>
+							{todo.todoListId}
+						</a>
 					</dd>
 				</div>
 				<div class="flex gap-2">

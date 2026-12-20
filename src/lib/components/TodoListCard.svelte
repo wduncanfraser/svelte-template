@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { TodoListResponse } from '$lib/api/client';
+	import type { TodoListResponse } from '#lib/api/client.ts';
 
 	interface Props {
 		list: TodoListResponse;
