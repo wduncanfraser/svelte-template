@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { deleteTodoInList, listTodos, updateTodoInList } from '$lib/api/client';
-	import type { TodoResponse } from '$lib/api/client';
+	import { deleteTodoInList, listTodos, updateTodoInList } from '#lib/api/client.ts';
+	import type { TodoResponse } from '#lib/api/client.ts';
 	import TodoItem from './TodoItem.svelte';
 
 	type Filter = 'all' | 'active' | 'completed';

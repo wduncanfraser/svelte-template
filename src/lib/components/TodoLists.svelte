@@ -1,6 +1,11 @@
 <script lang="ts">
-	import { createTodoList, deleteTodoList, listTodoLists, updateTodoList } from '$lib/api/client';
-	import type { TodoListResponse } from '$lib/api/client';
+	import {
+		createTodoList,
+		deleteTodoList,
+		listTodoLists,
+		updateTodoList
+	} from '#lib/api/client.ts';
+	import type { TodoListResponse } from '#lib/api/client.ts';
 	import TodoListCard from './TodoListCard.svelte';
 
 	let lists = $state<TodoListResponse[]>([]);

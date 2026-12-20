@@ -24,6 +24,8 @@ Requires the backend running at `http://localhost:8080` for `pnpm dev`. See the 
 
 SvelteKit SPA (adapter-static) served by nginx, consuming the Todo API via a generated TypeScript client.
 
+SvelteKit 3: all SvelteKit, Vite and Vitest config lives in `vite.config.ts` (kit options go to the `sveltekit({...})` plugin; there is no `svelte.config.js` or `vitest.config.ts`). Import from `src/lib` via the `#lib/*` subpath import declared in `package.json`, including the file extension (e.g. `#lib/api/client.ts`); `$lib` no longer exists. Use `$app/state`, not the removed `$app/stores`.
+
 ### Code Generation (do not edit `src/lib/generated/`)
 
 The OpenAPI contract lives at `src/lib/contracts/todo.yaml` — a committed copy of the backend's bundled spec. Update it manually when the backend publishes a new contract version, then run `pnpm generate-api` to regenerate the client. Commit both changes together.
@@ -71,7 +73,7 @@ src/routes/
 
 ### Testing
 
-Tests run in jsdom via Vitest. The setup file at `src/test/setup.ts` imports `@testing-library/jest-dom` matchers. New test files go alongside their source file or under `src/test/`.
+Tests run in jsdom via Vitest (configured in the `test` block of `vite.config.ts`). The setup file at `src/test/setup.ts` imports `@testing-library/jest-dom` matchers. New test files go alongside their source file or under `src/test/`.
 
 ### Todo Feature (Removable)
 

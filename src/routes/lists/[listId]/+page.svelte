@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import { getTodoList } from '$lib/api/client';
-	import type { TodoListResponse } from '$lib/api/client';
-	import TodoItemList from '$lib/components/TodoItemList.svelte';
+	import { page } from '$app/state';
+	import { getTodoList } from '#lib/api/client.ts';
+	import type { TodoListResponse } from '#lib/api/client.ts';
+	import TodoItemList from '#lib/components/TodoItemList.svelte';
 
 	let listInfo = $state<TodoListResponse | null>(null);
 
 	$effect(() => {
-		const listId = $page.params.listId;
+		const listId = page.params.listId;
 		if (!listId) return;
 		getTodoList({ path: { 'list-id': listId } }).then((result) => {
 			if (result.data) listInfo = result.data;
@@ -24,6 +24,6 @@
 	</div>
 {/if}
 
-{#if $page.params.listId}
-	<TodoItemList listId={$page.params.listId} />
+{#if page.params.listId}
+	<TodoItemList listId={page.params.listId} />
 {/if}

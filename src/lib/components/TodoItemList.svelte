@@ -4,8 +4,8 @@
 		deleteTodoInList,
 		listTodosInList,
 		updateTodoInList
-	} from '$lib/api/client';
-	import type { TodoResponse } from '$lib/api/client';
+	} from '#lib/api/client.ts';
+	import type { TodoResponse } from '#lib/api/client.ts';
 	import TodoItem from './TodoItem.svelte';
 
 	interface Props {
