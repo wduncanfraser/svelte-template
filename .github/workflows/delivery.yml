@@ -158,6 +158,10 @@ jobs:
         run_install: true
     - name: Submit dependency graph
       uses: advanced-security/component-detection-dependency-submission-action@9887d3a4295305f4e7b03a1cfdb2099d44cadf52 # v0.2.1
+      with:
+        # This project always has dependencies, so an empty scan means detection broke: fail
+        # rather than submit an empty snapshot that would wipe the dependency graph.
+        fail-on-empty: true
 
   docker-build:
     runs-on: ubuntu-24.04
