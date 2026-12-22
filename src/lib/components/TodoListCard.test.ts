@@ -13,9 +13,11 @@ const baseList = {
 };
 
 const listWithoutDescription = {
-	...baseList,
 	id: 'list-2',
-	description: null
+	name: 'Shopping',
+	createdBy: 'user-1',
+	createdAt: '2024-01-15T10:00:00Z',
+	updatedAt: '2024-01-16T12:30:00Z'
 };
 
 describe('TodoListCard', () => {

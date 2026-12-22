@@ -12,7 +12,6 @@ export const mockTodoLists = [
 	{
 		id: 'list-2',
 		name: 'Work tasks',
-		description: null,
 		createdBy: 'user-1',
 		createdAt: '2024-01-15T09:00:00Z',
 		updatedAt: '2024-01-15T09:00:00Z'
@@ -58,7 +57,6 @@ export async function mockAuthenticatedApi(page: Page) {
 					body: JSON.stringify({
 						id: 'list-3',
 						name: 'New list',
-						description: null,
 						createdBy: 'user-1',
 						createdAt: new Date().toISOString(),
 						updatedAt: new Date().toISOString()
