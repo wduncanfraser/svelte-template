@@ -102,7 +102,7 @@ export type TodoListName = string;
 /**
  * An optional description of the Todo list.
  */
-export type TodoListDescription = string | null;
+export type TodoListDescription = string;
 
 /**
  * A todo list.
@@ -119,14 +119,19 @@ export type TodoListResponse = {
     updatedAt: UpdatedAt;
 };
 
+/**
+ * An optional description of the Todo list. `null` is the same as leaving it out.
+ */
+export type NullableTodoListDescription = string | null;
+
 export type CreateTodoListRequest = {
     name: TodoListName;
-    description?: TodoListDescription;
+    description?: NullableTodoListDescription;
 };
 
 export type UpdateTodoListRequest = {
     name: TodoListName;
-    description?: TodoListDescription;
+    description?: NullableTodoListDescription;
 };
 
 export type CreateTodoRequest = {

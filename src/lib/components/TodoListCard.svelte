@@ -28,7 +28,7 @@
 		event.preventDefault();
 		const name = editName.trim();
 		if (!name) return;
-		onedit({ ...list, name, description: editDescription.trim() || null });
+		onedit({ ...list, name, description: editDescription.trim() || undefined });
 		editing = false;
 	}
 </script>
