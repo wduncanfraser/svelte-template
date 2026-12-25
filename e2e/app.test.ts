@@ -50,3 +50,50 @@ test('nav shows active link for all todos page', async ({ page }) => {
 	const allTodosLink = page.getByRole('link', { name: 'All Todos' });
 	await expect(allTodosLink).toHaveClass(/text-indigo-600/);
 });
+
+test('an update sends If-Match with the version on screen', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.goto('/todos');
+	const update = page.waitForRequest((r) => r.method() === 'PUT');
+	await page.getByRole('checkbox').first().click();
+	expect((await update).headers()['if-match']).toBe('"1"');
+});
+
+test('a delete sends If-Match with the version on screen', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.goto('/todos');
+	const remove = page.waitForRequest((r) => r.method() === 'DELETE');
+	await page.getByRole('button', { name: 'Delete todo' }).nth(1).click();
+	expect((await remove).headers()['if-match']).toBe('"3"');
+});
+
+test('a create sends an Idempotency-Key', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.goto('/');
+	const create = page.waitForRequest((r) => r.method() === 'POST');
+	await page.getByPlaceholder('New list name…').fill('My new list');
+	await page.getByRole('button', { name: 'Add' }).click();
+	expect((await create).headers()['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test('a stale update says so and reloads', async ({ page }) => {
+	await mockAuthenticatedApi(page, { stale: true });
+	await page.goto('/todos');
+	await expect(page.getByText('Buy groceries')).toBeVisible();
+	const reload = page.waitForRequest((r) => r.method() === 'GET' && r.url().includes('/todos'));
+	await page.getByRole('checkbox').first().click();
+	await expect(page.getByRole('alert')).toHaveText(
+		'This was changed elsewhere. Showing the latest.'
+	);
+	await reload;
+});
+
+test('logout posts to /logout and shows the login screen', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	const logout = page.waitForRequest((r) => r.url().endsWith('/logout'));
+	await page.route('/logout', (route) => route.fulfill({ status: 204 }));
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Logout' }).click();
+	expect((await logout).method()).toBe('POST');
+	await expect(page.getByRole('link', { name: 'Login with Discord' })).toBeVisible();
+});

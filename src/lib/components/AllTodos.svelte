@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { deleteTodoInList, listTodos, updateTodoInList } from '#lib/api/client.ts';
+	import { deleteTodoInList, ifMatch, listTodos, updateTodoInList } from '#lib/api/client.ts';
+	import { mutationError } from '#lib/api/problems.ts';
 	import type { TodoResponse } from '#lib/api/client.ts';
 	import TodoItem from './TodoItem.svelte';
 
@@ -11,6 +12,7 @@
 	let totalPages = $state(1);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let actionError = $state<string | null>(null);
 
 	const filters: { label: string; value: Filter }[] = [
 		{ label: 'All', value: 'all' },
@@ -33,17 +35,21 @@
 	}
 
 	async function handleToggle(todo: TodoResponse) {
-		await updateTodoInList({
+		const result = await updateTodoInList({
 			path: { 'list-id': todo.todoListId, 'todo-id': todo.id },
-			body: { name: todo.name, completed: !todo.completed }
+			body: { name: todo.name, completed: !todo.completed },
+			headers: { 'If-Match': ifMatch(todo.version) }
 		});
+		actionError = mutationError(result);
 		await fetchTodos();
 	}
 
-	async function handleDelete(id: string) {
-		const todo = todos.find((t) => t.id === id);
-		if (!todo) return;
-		await deleteTodoInList({ path: { 'list-id': todo.todoListId, 'todo-id': id } });
+	async function handleDelete(todo: TodoResponse) {
+		const result = await deleteTodoInList({
+			path: { 'list-id': todo.todoListId, 'todo-id': todo.id },
+			headers: { 'If-Match': ifMatch(todo.version) }
+		});
+		actionError = mutationError(result);
 		await fetchTodos();
 	}
 
@@ -68,6 +74,10 @@
 			</button>
 		{/each}
 	</div>
+
+	{#if actionError}
+		<p role="alert" class="text-center text-sm text-red-500">{actionError}</p>
+	{/if}
 
 	{#if loading}
 		<p class="text-center text-sm text-gray-400">Loading…</p>

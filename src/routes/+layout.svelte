@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { checkAuth, getAuthState } from '#lib/auth.svelte.ts';
+	import { checkAuth, getAuthState, logout } from '#lib/auth.svelte.ts';
 
 	const { children } = $props();
 
@@ -60,9 +60,9 @@
 						</a>
 					</nav>
 				</div>
-				<a href="/logout" rel="external" class="text-sm text-gray-500 hover:text-gray-700">
+				<button type="button" onclick={logout} class="text-sm text-gray-500 hover:text-gray-700">
 					Logout
-				</a>
+				</button>
 			</div>
 		</header>
 		<main class="mx-auto max-w-2xl px-4 py-8">

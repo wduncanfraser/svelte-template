@@ -9,7 +9,8 @@ const baseList = {
 	description: 'Weekly grocery shopping',
 	createdBy: 'user-1',
 	createdAt: '2024-01-15T10:00:00Z',
-	updatedAt: '2024-01-16T12:30:00Z'
+	updatedAt: '2024-01-16T12:30:00Z',
+	version: 2
 };
 
 const listWithoutDescription = {
@@ -17,7 +18,8 @@ const listWithoutDescription = {
 	name: 'Shopping',
 	createdBy: 'user-1',
 	createdAt: '2024-01-15T10:00:00Z',
-	updatedAt: '2024-01-16T12:30:00Z'
+	updatedAt: '2024-01-16T12:30:00Z',
+	version: 2
 };
 
 describe('TodoListCard', () => {
@@ -44,12 +46,12 @@ describe('TodoListCard', () => {
 		expect(screen.queryByText('Weekly grocery shopping')).not.toBeInTheDocument();
 	});
 
-	it('calls ondelete with the list id when the delete button is clicked', async () => {
+	it('calls ondelete with the list when the delete button is clicked', async () => {
 		const user = userEvent.setup();
 		const ondelete = vi.fn();
 		render(TodoListCard, { list: baseList, onedit: () => {}, ondelete });
 		await user.click(screen.getByRole('button', { name: 'Delete list' }));
-		expect(ondelete).toHaveBeenCalledWith('list-1');
+		expect(ondelete).toHaveBeenCalledWith(baseList);
 	});
 
 	it('shows an edit form when the edit button is clicked', async () => {

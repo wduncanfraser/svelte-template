@@ -41,17 +41,25 @@ pnpm generate-api
 Auth is session-cookie based (httpOnly, set by the backend after Discord OAuth). The frontend never handles tokens directly.
 
 - Login: link to `GET /login` (initiates Discord OAuth on the backend)
-- Logout: link to `GET /logout` (clears cookie, redirects to `/login`)
-- Auth state: detected by calling the API with `redirect: 'manual'`; an `opaqueredirect` response means unauthenticated
+- Logout: a button calling `logout()`, a `POST /logout` (the backend deletes the session and cookie, and answers 204)
+- Auth state: detected by calling the API; a 401 means unauthenticated (the backend never redirects)
 
-`src/lib/auth.svelte.ts` exports `checkAuth()` and `getAuthState()`. The root layout (`src/routes/+layout.svelte`) checks auth on mount and renders either the login screen or the app.
+`src/lib/auth.svelte.ts` exports `checkAuth()`, `logout()` and `getAuthState()`. The root layout (`src/routes/+layout.svelte`) checks auth on mount and renders either the login screen or the app.
+
+### Writes
+
+- Updates and deletes send `If-Match: ifMatch(resource.version)`. Pass the whole resource to handlers (e.g. `ondelete(todo)`), not just its id, so the version travels with it. A 412 means it changed elsewhere: show the message and refetch.
+- Creates send `'Idempotency-Key': keys.keyFor(body)` from an `idempotencyKeys()` per form, and call `keys.done()` on success.
+- Set an `actionError` from `mutationError(result)` after every create, update and delete, and show it with `role="alert"`.
 
 ### Structure
 
 ```
 src/lib/
-  api/client.ts          # Configures generated client (baseUrl, redirect: 'manual')
-  auth.svelte.ts         # Auth state and checkAuth()
+  api/client.ts          # Configures generated client (baseUrl); ifMatch()
+  api/idempotency.ts     # Idempotency keys for create forms
+  api/problems.ts        # mutationError(): the message for a failed write
+  auth.svelte.ts         # Auth state, checkAuth() and logout()
   contracts/todo.yaml    # OpenAPI contract (do not edit — update from backend)
   generated/todo/        # Generated API client (do not edit)
   components/
