@@ -46,6 +46,10 @@ Writes follow the API's safety patterns:
 - **Updates and deletes** send `If-Match` with the version of the resource on screen (`ifMatch(version)` in `src/lib/api/client.ts`). If someone else changed it first, the API answers 412: the page says so and reloads.
 - **Creates** send an `Idempotency-Key` (`src/lib/api/idempotency.ts`). Submitting the same form again after a failure reuses the key, so a create whose response was lost isn't made twice.
 - **Errors** from a create, update or delete show above the list (`mutationError` in `src/lib/api/problems.ts`). A 403, 404 or 422 shows the API's own message.
+- **One write at a time.** While a write is in flight, the screen's write controls are disabled (`writes()` in `src/lib/api/writes.svelte.ts`), so a second click can't send a second request.
+- **After a delete**, a page left past the end moves back to the new last page (`lastPage()` in `src/lib/api/paging.ts`).
+
+A list page for a list that doesn't exist, or that the user can't see (the API answers 404 for both), says so and links back to the lists.
 
 ```
 src/lib/
@@ -53,6 +57,8 @@ src/lib/
   api/client.ts             # Configures generated client; signs out on a 401; ifMatch()
   api/idempotency.ts        # Idempotency keys for create forms
   api/problems.ts           # mutationError(): the message for a failed write
+  api/paging.ts             # lastPage(): stay on a page that exists after a delete
+  api/writes.svelte.ts      # writes(): a screen's writes, with `saving` and the error
   auth.svelte.ts            # Auth status, checkAuth(), signedOut() and logout()
   contracts/todo.yaml       # OpenAPI contract (update from backend, then regenerate)
   generated/todo/           # Generated API client (do not edit)
@@ -62,6 +68,8 @@ src/lib/
     TodoListCard.svelte     # Single todo list row (inline edit/delete/link)
     TodoLists.svelte        # Todo lists index (CRUD)
     AllTodos.svelte         # Cross-list todos view (filter/toggle/delete)
+    FilterTabs.svelte       # All/Active/Completed filter (aria-pressed)
+    Pager.svelte            # Prev/Next pagination
 src/routes/
   +layout.ts                # Disables SSR (SPA mode)
   +layout.svelte            # Auth gate + app shell with nav

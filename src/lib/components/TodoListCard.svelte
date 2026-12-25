@@ -6,9 +6,11 @@
 		list: TodoListResponse;
 		onedit: (list: TodoListResponse) => void;
 		ondelete: (list: TodoListResponse) => void;
+		/** Disables editing and deleting, while a write is in flight. */
+		disabled?: boolean;
 	}
 
-	const { list, onedit, ondelete }: Props = $props();
+	const { list, onedit, ondelete, disabled = false }: Props = $props();
 
 	let editing = $state(false);
 	let editName = $state('');
@@ -41,18 +43,20 @@
 					type="text"
 					bind:value={editName}
 					placeholder="List name"
+					aria-label="List name"
 					class="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 				/>
 				<input
 					type="text"
 					bind:value={editDescription}
 					placeholder="Description (optional)"
+					aria-label="Description"
 					class="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 				/>
 			</div>
 			<button
 				type="submit"
-				disabled={!editName.trim()}
+				disabled={disabled || !editName.trim()}
 				class="rounded-md bg-indigo-600 px-3 py-1 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
 			>
 				Save
@@ -79,16 +83,20 @@
 				{/if}
 			</div>
 			<button
+				type="button"
 				onclick={startEdit}
-				class="text-gray-400 hover:text-gray-600 text-sm"
-				aria-label="Edit list"
+				{disabled}
+				class="text-gray-400 hover:text-gray-600 text-sm disabled:opacity-40"
+				aria-label="Edit {list.name}"
 			>
 				✎
 			</button>
 			<button
+				type="button"
 				onclick={() => ondelete(list)}
-				class="text-gray-400 hover:text-red-500"
-				aria-label="Delete list"
+				{disabled}
+				class="text-gray-400 hover:text-red-500 disabled:opacity-40"
+				aria-label="Delete {list.name}"
 			>
 				&times;
 			</button>

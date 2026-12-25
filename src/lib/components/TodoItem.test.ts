@@ -50,7 +50,7 @@ describe('TodoItem', () => {
 		const user = userEvent.setup();
 		const ondelete = vi.fn();
 		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete });
-		await user.click(screen.getByRole('button', { name: 'Delete todo' }));
+		await user.click(screen.getByRole('button', { name: 'Delete Cook dinner' }));
 		expect(ondelete).toHaveBeenCalledExactlyOnceWith(baseTodo);
 	});
 
@@ -67,11 +67,25 @@ describe('TodoItem', () => {
 		expect(screen.getByText('Updated')).toBeInTheDocument();
 	});
 
-	it('shows the detail panel when the chevron is clicked', async () => {
+	it('reports whether the details are expanded', async () => {
 		const user = userEvent.setup();
 		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete: () => {} });
-		await user.click(screen.getByRole('button', { name: 'Expand details' }));
+		const toggle = screen.getByRole('button', { name: 'Cook dinner' });
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await user.click(toggle);
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
 		expect(screen.getByText('Created')).toBeInTheDocument();
+	});
+
+	it('names its checkbox after the todo', () => {
+		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete: () => {} });
+		expect(screen.getByRole('checkbox', { name: 'Mark Cook dinner complete' })).toBeInTheDocument();
+	});
+
+	it('disables its checkbox and delete button while a write is in flight', () => {
+		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete: () => {}, disabled: true });
+		expect(screen.getByRole('checkbox')).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Delete Cook dinner' })).toBeDisabled();
 	});
 
 	it('collapses the detail panel on second click', async () => {

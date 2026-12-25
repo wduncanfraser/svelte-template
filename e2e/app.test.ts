@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockAuthenticatedApi, mockUnauthenticatedApi } from './fixtures';
+import { mockAuthenticatedApi, mockTodoLists, mockUnauthenticatedApi } from './fixtures';
 
 test('shows login screen when unauthenticated', async ({ page }) => {
 	await mockUnauthenticatedApi(page);
@@ -40,15 +40,20 @@ test('shows all todos view', async ({ page }) => {
 test('nav shows active link for lists page', async ({ page }) => {
 	await mockAuthenticatedApi(page);
 	await page.goto('/');
-	const myListsLink = page.getByRole('link', { name: 'My Lists' });
-	await expect(myListsLink).toHaveClass(/text-indigo-600/);
+	await expect(page.getByRole('link', { name: 'My Lists' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await expect(page.getByRole('link', { name: 'All Todos' })).not.toHaveAttribute('aria-current');
 });
 
 test('nav shows active link for all todos page', async ({ page }) => {
 	await mockAuthenticatedApi(page);
 	await page.goto('/todos');
-	const allTodosLink = page.getByRole('link', { name: 'All Todos' });
-	await expect(allTodosLink).toHaveClass(/text-indigo-600/);
+	await expect(page.getByRole('link', { name: 'All Todos' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
 });
 
 test('an update sends If-Match with the version on screen', async ({ page }) => {
@@ -63,7 +68,7 @@ test('a delete sends If-Match with the version on screen', async ({ page }) => {
 	await mockAuthenticatedApi(page);
 	await page.goto('/todos');
 	const remove = page.waitForRequest((r) => r.method() === 'DELETE');
-	await page.getByRole('button', { name: 'Delete todo' }).nth(1).click();
+	await page.getByRole('button', { name: 'Delete Walk the dog' }).click();
 	expect((await remove).headers()['if-match']).toBe('"3"');
 });
 
@@ -120,4 +125,89 @@ test('says the server is unavailable, and recovers on Try again', async ({ page 
 	await mockAuthenticatedApi(page);
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect(page.getByText('Groceries')).toBeVisible();
+});
+
+test('deleting the only item on the last page moves back a page', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	let deleted = false;
+	// Two pages, one list each, until the list on page 2 is deleted.
+	await page.route(/\/api\/v1\/todo-lists(\?.*)?$/, (route) => {
+		const onPage2 = new URL(route.request().url()).searchParams.get('page') === '2';
+		const data = onPage2 ? (deleted ? [] : [mockTodoLists[1]]) : [mockTodoLists[0]];
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ data, pagination: { totalPages: deleted ? 1 : 2 } })
+		});
+	});
+	await page.route('/api/v1/todo-lists/list-2', (route) => {
+		deleted = true;
+		return route.fulfill({ status: 204 });
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Next →' }).click();
+	await page.getByRole('button', { name: 'Delete Work tasks' }).click();
+	await expect(page.getByRole('link', { name: 'Groceries' })).toBeVisible();
+	await expect(page.getByText('No lists yet.')).toBeHidden();
+});
+
+test('the rows are disabled while a write is in flight', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	let answer = () => {};
+	const answered = new Promise<void>((resolve) => (answer = resolve));
+	// Holds the update until the test lets it through.
+	await page.route('/api/v1/**', async (route) => {
+		if (route.request().method() === 'PUT') await answered;
+		return route.fallback();
+	});
+	await page.goto('/todos');
+	await page.getByRole('checkbox', { name: 'Mark Buy groceries complete' }).click();
+	await expect(
+		page.getByRole('checkbox', { name: 'Mark Walk the dog not complete' })
+	).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Delete Buy groceries' })).toBeDisabled();
+	answer();
+	await expect(page.getByRole('button', { name: 'Delete Buy groceries' })).toBeEnabled();
+});
+
+test("a list that can't be found says so", async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.route('/api/v1/todo-lists/missing', (route) =>
+		route.fulfill({
+			status: 404,
+			contentType: 'application/problem+json',
+			body: JSON.stringify({
+				type: 'https://example.com/problems/not-found',
+				title: 'Not Found',
+				status: 404,
+				detail: 'Todo list not found.',
+				instance: 'urn:request:1'
+			})
+		})
+	);
+	await page.goto('/lists/missing');
+	await expect(
+		page.getByText("This list doesn't exist, or you don't have access to it.")
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Back to My Lists' })).toBeVisible();
+	await expect(page.getByText('Failed to load todos.')).toBeHidden();
+});
+
+test('the filter buttons say which is selected', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.goto('/todos');
+	const filters = page.getByRole('group', { name: 'Filter' });
+	await expect(filters.getByRole('button', { name: 'All' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await filters.getByRole('button', { name: 'Active' }).click();
+	await expect(filters.getByRole('button', { name: 'Active' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(filters.getByRole('button', { name: 'All' })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 });

@@ -6,9 +6,12 @@
 		todo: TodoResponse;
 		ontoggle: (todo: TodoResponse) => void;
 		ondelete: (todo: TodoResponse) => void;
+		/** Disables the checkbox and delete button, while a write is in flight. */
+		disabled?: boolean;
 	}
 
-	const { todo, ontoggle, ondelete }: Props = $props();
+	const { todo, ontoggle, ondelete, disabled = false }: Props = $props();
+	const detailsId = $props.id();
 
 	let expanded = $state(false);
 
@@ -25,34 +28,35 @@
 		<input
 			type="checkbox"
 			checked={todo.completed}
+			{disabled}
 			onchange={() => ontoggle(todo)}
+			aria-label={todo.completed ? `Mark ${todo.name} not complete` : `Mark ${todo.name} complete`}
 			class="size-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
 		/>
 		<button
+			type="button"
 			onclick={() => (expanded = !expanded)}
-			class="flex-1 text-left text-sm {todo.completed
-				? 'text-gray-400 line-through'
-				: 'text-gray-900'}"
+			aria-expanded={expanded}
+			aria-controls={detailsId}
+			class="flex flex-1 items-center justify-between gap-2 text-left text-sm"
 		>
-			{todo.name}
+			<span class={todo.completed ? 'text-gray-400 line-through' : 'text-gray-900'}>
+				{todo.name}
+			</span>
+			<span aria-hidden="true" class="text-gray-400">{expanded ? '▴' : '▾'}</span>
 		</button>
 		<button
-			onclick={() => (expanded = !expanded)}
-			class="text-gray-400 hover:text-gray-600"
-			aria-label={expanded ? 'Collapse details' : 'Expand details'}
-		>
-			{expanded ? '▴' : '▾'}
-		</button>
-		<button
+			type="button"
 			onclick={() => ondelete(todo)}
-			class="text-gray-400 hover:text-red-500"
-			aria-label="Delete todo"
+			{disabled}
+			class="text-gray-400 hover:text-red-500 disabled:opacity-40"
+			aria-label="Delete {todo.name}"
 		>
 			&times;
 		</button>
 	</div>
 	{#if expanded}
-		<div class="border-t border-gray-100 px-4 py-3">
+		<div id={detailsId} class="border-t border-gray-100 px-4 py-3">
 			<dl class="space-y-1 text-xs text-gray-500">
 				<div class="flex gap-2">
 					<dt class="font-medium">List</dt>

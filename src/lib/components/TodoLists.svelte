@@ -7,8 +7,10 @@
 		updateTodoList
 	} from '#lib/api/client.ts';
 	import { idempotencyKeys } from '#lib/api/idempotency.ts';
-	import { mutationError } from '#lib/api/problems.ts';
+	import { lastPage } from '#lib/api/paging.ts';
+	import { writes } from '#lib/api/writes.svelte.ts';
 	import type { TodoListResponse } from '#lib/api/client.ts';
+	import Pager from './Pager.svelte';
 	import TodoListCard from './TodoListCard.svelte';
 
 	let lists = $state<TodoListResponse[]>([]);
@@ -18,7 +20,6 @@
 	let newListDescription = $state('');
 	let loading = $state(true);
 	let error = $state<string | null>(null);
-	let actionError = $state<string | null>(null);
 	const createKeys = idempotencyKeys();
 
 	async function fetchLists(currentPage: number = page) {
@@ -28,48 +29,47 @@
 		if (result.data) {
 			lists = result.data.data;
 			totalPages = result.data.pagination.totalPages;
+			page = lastPage(currentPage, totalPages, lists.length);
 		} else {
 			error = 'Failed to load lists.';
 		}
 		loading = false;
 	}
 
+	const write = writes(() => fetchLists());
+
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
 		const name = newListName.trim();
 		if (!name) return;
-		const description = newListDescription.trim() || null;
-		const body = { name, description };
-		const result = await createTodoList({
-			body,
-			headers: { 'Idempotency-Key': createKeys.keyFor(body) }
-		});
-		actionError = mutationError(result);
-		if (result.data) {
+		const body = { name, description: newListDescription.trim() || null };
+		const created = await write.run(() =>
+			createTodoList({ body, headers: { 'Idempotency-Key': createKeys.keyFor(body) } })
+		);
+		if (created) {
 			createKeys.done();
 			newListName = '';
 			newListDescription = '';
-			await fetchLists();
 		}
 	}
 
 	async function handleEdit(updated: TodoListResponse) {
-		const result = await updateTodoList({
-			path: { 'list-id': updated.id },
-			body: { name: updated.name, description: updated.description },
-			headers: { 'If-Match': ifMatch(updated.version) }
-		});
-		actionError = mutationError(result);
-		await fetchLists();
+		await write.run(() =>
+			updateTodoList({
+				path: { 'list-id': updated.id },
+				body: { name: updated.name, description: updated.description },
+				headers: { 'If-Match': ifMatch(updated.version) }
+			})
+		);
 	}
 
 	async function handleDelete(list: TodoListResponse) {
-		const result = await deleteTodoList({
-			path: { 'list-id': list.id },
-			headers: { 'If-Match': ifMatch(list.version) }
-		});
-		actionError = mutationError(result);
-		await fetchLists();
+		await write.run(() =>
+			deleteTodoList({
+				path: { 'list-id': list.id },
+				headers: { 'If-Match': ifMatch(list.version) }
+			})
+		);
 	}
 
 	$effect(() => {
@@ -83,13 +83,15 @@
 			<input
 				type="text"
 				bind:value={newListName}
+				disabled={write.saving}
 				placeholder="New list name…"
+				aria-label="New list name"
 				class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 			/>
 			<button
 				type="submit"
 				class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
-				disabled={!newListName.trim()}
+				disabled={write.saving || !newListName.trim()}
 			>
 				Add
 			</button>
@@ -97,46 +99,30 @@
 		<input
 			type="text"
 			bind:value={newListDescription}
+			disabled={write.saving}
 			placeholder="Description (optional)"
+			aria-label="New list description"
 			class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 		/>
 	</form>
 
-	{#if actionError}
-		<p role="alert" class="text-center text-sm text-red-500">{actionError}</p>
+	{#if write.error}
+		<p role="alert" class="text-center text-sm text-red-500">{write.error}</p>
 	{/if}
 
-	{#if loading}
-		<p class="text-center text-sm text-gray-400">Loading…</p>
+	{#if loading && !write.saving}
+		<p role="status" class="text-center text-sm text-gray-400">Loading…</p>
 	{:else if error}
-		<p class="text-center text-sm text-red-500">{error}</p>
+		<p role="alert" class="text-center text-sm text-red-500">{error}</p>
 	{:else if lists.length === 0}
-		<p class="text-center text-sm text-gray-400">No lists yet.</p>
+		<p role="status" class="text-center text-sm text-gray-400">No lists yet.</p>
 	{:else}
 		<ul class="space-y-2">
 			{#each lists as list (list.id)}
-				<TodoListCard {list} onedit={handleEdit} ondelete={handleDelete} />
+				<TodoListCard {list} onedit={handleEdit} ondelete={handleDelete} disabled={write.saving} />
 			{/each}
 		</ul>
 	{/if}
 
-	{#if totalPages > 1}
-		<div class="flex items-center justify-center gap-4">
-			<button
-				onclick={() => (page -= 1)}
-				disabled={page === 1}
-				class="rounded-md px-3 py-1 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-40"
-			>
-				← Prev
-			</button>
-			<span class="text-sm text-gray-500">Page {page} of {totalPages}</span>
-			<button
-				onclick={() => (page += 1)}
-				disabled={page === totalPages}
-				class="rounded-md px-3 py-1 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-40"
-			>
-				Next →
-			</button>
-		</div>
-	{/if}
+	<Pager bind:page {totalPages} />
 </div>
