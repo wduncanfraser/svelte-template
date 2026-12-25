@@ -46,6 +46,19 @@ describe('TodoItem', () => {
 		expect(ontoggle).toHaveBeenCalledExactlyOnceWith(baseTodo);
 	});
 
+	it('shows the saved state until the todo changes, so a failed toggle leaves it as it was', async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(TodoItem, {
+			todo: baseTodo,
+			ontoggle: () => {},
+			ondelete: () => {}
+		});
+		await user.click(screen.getByRole('checkbox'));
+		expect(screen.getByRole('checkbox')).not.toBeChecked();
+		await rerender({ todo: completedTodo, ontoggle: () => {}, ondelete: () => {} });
+		expect(screen.getByRole('checkbox')).toBeChecked();
+	});
+
 	it('calls ondelete with the todo when the delete button is clicked', async () => {
 		const user = userEvent.setup();
 		const ondelete = vi.fn();

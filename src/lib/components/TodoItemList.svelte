@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NAME_MAX_LENGTH } from '#lib/api/limits.ts';
 	import {
 		createTodoInList,
 		deleteTodoInList,
@@ -101,6 +102,7 @@
 			type="text"
 			bind:value={newTodoName}
 			disabled={write.saving}
+			maxlength={NAME_MAX_LENGTH}
 			placeholder="Add a new todo…"
 			aria-label="New todo"
 			class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"

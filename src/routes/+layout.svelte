@@ -13,6 +13,13 @@
 	const todosHref = resolve('todos');
 
 	let signingOut = $state(false);
+	let retrying = $state(false);
+
+	async function retry() {
+		retrying = true;
+		await checkAuth();
+		retrying = false;
+	}
 	let logoutFailed = $state(false);
 
 	async function handleLogout() {
@@ -38,10 +45,11 @@
 			<p class="mb-6 text-gray-600">Can't reach the server right now.</p>
 			<button
 				type="button"
-				onclick={checkAuth}
-				class="rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
+				onclick={retry}
+				disabled={retrying}
+				class="rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
 			>
-				Try again
+				{retrying ? 'Trying…' : 'Try again'}
 			</button>
 		</div>
 	</div>

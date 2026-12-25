@@ -1,5 +1,11 @@
+# Look the backend's name up again as its DNS answer expires (at most every 10 s), not once at startup, so a backend
+# that's replaced with a new address keeps being reached, and nginx starts before the name resolves.
+# NGINX_LOCAL_RESOLVERS is the container's own DNS servers (NGINX_ENTRYPOINT_LOCAL_RESOLVERS in the Dockerfile).
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
 upstream backend {
-    server ${BACKEND_HOST}:${BACKEND_PORT};
+    zone backend 64k;
+    server ${BACKEND_HOST}:${BACKEND_PORT} resolve;
 }
 
 server {
