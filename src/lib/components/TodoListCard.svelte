@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from '#lib/api/limits.ts';
 	import type { TodoListResponse } from '#lib/api/client.ts';
 
 	interface Props {
 		list: TodoListResponse;
-		onedit: (list: TodoListResponse) => void;
+		/** Saves the edit; resolves whether it succeeded. */
+		onedit: (list: TodoListResponse) => Promise<boolean>;
 		ondelete: (list: TodoListResponse) => void;
 		/** Disables editing and deleting, while a write is in flight. */
 		disabled?: boolean;
@@ -26,12 +28,13 @@
 		editing = false;
 	}
 
-	function submitEdit(event: SubmitEvent) {
+	async function submitEdit(event: SubmitEvent) {
 		event.preventDefault();
 		const name = editName.trim();
 		if (!name) return;
-		onedit({ ...list, name, description: editDescription.trim() || undefined });
-		editing = false;
+		// Close only once it's saved, so a failed edit keeps what was typed.
+		if (await onedit({ ...list, name, description: editDescription.trim() || undefined }))
+			editing = false;
 	}
 </script>
 
@@ -42,6 +45,7 @@
 				<input
 					type="text"
 					bind:value={editName}
+					maxlength={NAME_MAX_LENGTH}
 					placeholder="List name"
 					aria-label="List name"
 					class="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
@@ -49,6 +53,7 @@
 				<input
 					type="text"
 					bind:value={editDescription}
+					maxlength={DESCRIPTION_MAX_LENGTH}
 					placeholder="Description (optional)"
 					aria-label="Description"
 					class="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"

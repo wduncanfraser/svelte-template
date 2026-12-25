@@ -19,6 +19,9 @@ COPY --from=build /app/build /usr/share/nginx/html
 # The template is rendered with BACKEND_HOST and BACKEND_PORT at start. The proxy snippet it includes stays out of
 # conf.d, where nginx would load it on its own.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+# The entrypoint reads the container's DNS servers from /etc/resolv.conf into NGINX_LOCAL_RESOLVERS, which the
+# template's resolver uses: Docker's or the cluster's, with nothing to set.
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY nginx/proxy.conf /etc/nginx/proxy.conf
 COPY nginx/security-headers.conf /etc/nginx/security-headers.conf
 

@@ -28,11 +28,11 @@ describe('mutationError', () => {
 		).toBe('Not allowed.');
 	});
 
-	it("adds the first error item's detail for a 422", () => {
-		const error = problem(422, 'The request is invalid.', [
+	it.each([400, 422])("adds the first error item's detail for a %i", (status) => {
+		const error = problem(status, 'The request is invalid.', [
 			{ code: 'INVALID_SIZE', detail: 'Name is too long.' }
 		]);
-		expect(mutationError({ error, response: response(422) })).toBe(
+		expect(mutationError({ error, response: response(status) })).toBe(
 			'The request is invalid. Name is too long.'
 		);
 	});

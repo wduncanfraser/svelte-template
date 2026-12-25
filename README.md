@@ -135,7 +135,7 @@ App is served at `http://localhost:5173` in dev mode, `http://localhost:80` in D
 | `BACKEND_HOST` | —       | Backend service hostname for nginx proxying (required) |
 | `BACKEND_PORT` | —       | Backend service port for nginx proxying (required)     |
 
-`BACKEND_HOST` and `BACKEND_PORT` are substituted into the nginx config when the container starts, via `envsubst`.
+`BACKEND_HOST` and `BACKEND_PORT` are substituted into the nginx config when the container starts, via `envsubst`. nginx looks the host up again as its DNS answer expires, so the backend can be replaced (a new container, a new address) without restarting the frontend.
 
 The app always calls the API on its own origin, at `/api/v1`. nginx (or the Vite dev server) passes `/api/`, `/login`, `/logout` and `/callback` to the backend. So the session cookie is first-party, no CORS setup is needed, and one image works in every environment.
 

@@ -185,6 +185,31 @@ test('the rows are disabled while a write is in flight', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Delete Buy groceries' })).toBeEnabled();
 });
 
+test('a toggle that fails leaves the checkbox as the server has it', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.route('/api/v1/**', (route) =>
+		route.request().method() === 'PUT'
+			? route.fulfill({
+					status: 412,
+					contentType: 'application/problem+json',
+					body: JSON.stringify({
+						type: 'https://example.com/problems/precondition-failed',
+						title: 'Precondition Failed',
+						status: 412,
+						detail: 'The todo has changed.',
+						instance: 'urn:request:1'
+					})
+				})
+			: route.fallback()
+	);
+	await page.goto('/todos');
+	const checkbox = page.getByRole('checkbox', { name: 'Mark Buy groceries complete' });
+	await checkbox.click();
+	await expect(page.getByText('This was changed elsewhere. Showing the latest.')).toBeVisible();
+	await expect(checkbox).toBeEnabled();
+	await expect(checkbox).not.toBeChecked();
+});
+
 test("a list that can't be found says so", async ({ page }) => {
 	await mockAuthenticatedApi(page);
 	await page.route('/api/v1/todo-lists/missing', (route) =>
