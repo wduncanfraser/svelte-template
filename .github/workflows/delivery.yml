@@ -149,7 +149,8 @@ jobs:
     - name: Generate API client
       run: pnpm generate-api
     - name: Check for uncommitted changes
-      run: git diff --exit-code
+      # Marking new files as intended to add makes them show in the diff; ignored files stay out.
+      run: git add --intent-to-add . && git diff --exit-code
 
   dependency-submission:
     runs-on: ubuntu-24.04
