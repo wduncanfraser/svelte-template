@@ -1,8 +1,15 @@
 import { client } from '#lib/generated/todo/client.gen.ts';
+import { signedOut } from '#lib/auth.svelte.ts';
+import { API_BASE_URL } from './base.ts';
 
-const baseUrl = (import.meta.env.PUBLIC_API_BASE_URL as string | undefined) ?? '/api/v1';
+client.setConfig({ baseUrl: API_BASE_URL });
 
-client.setConfig({ baseUrl });
+// A 401 on any call means the session ended while the page was open (it expired, or the user signed out elsewhere):
+// show the sign-in screen instead of failing call by call.
+client.interceptors.response.use((response) => {
+	if (response.status === 401) signedOut();
+	return response;
+});
 
 /**
  * The `If-Match` value for a resource at `version`: the backends' `ETag` is the version in double quotes.

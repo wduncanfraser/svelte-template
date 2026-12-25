@@ -3,31 +3,42 @@ upstream backend {
 }
 
 server {
-    listen 80;
+    # The image runs nginx as a non-root user, which can't bind ports below 1024.
+    listen 8080;
     server_name _;
 
     root /usr/share/nginx/html;
     index index.html;
 
-    # Proxy auth and API routes to backend
-    location ~ ^/(api|login|logout|callback) {
-        proxy_pass http://backend;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # The backend's paths: the API, and the sign-in flow. Exact matches for the three sign-in paths, so a page such as
+    # /login-help stays with the app. (An exact match ignores the query string: /callback?code=... matches.)
+    location /api/ {
+        include /etc/nginx/proxy.conf;
+    }
+    location = /login {
+        include /etc/nginx/proxy.conf;
+    }
+    location = /logout {
+        include /etc/nginx/proxy.conf;
+    }
+    location = /callback {
+        include /etc/nginx/proxy.conf;
     }
 
-    # Hashed static assets — cache aggressively
-    location ~* \.(js|css|woff2?|png|jpg|jpeg|gif|svg|ico)$ {
+    # SvelteKit's hashed build output: a changed file gets a new name, so it can be cached for good.
+    location /_app/immutable/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
         try_files $uri =404;
     }
 
-    # SPA fallback — always serve index.html
+    # Everything else, revalidated on each load: index.html (the SPA fallback for every page) and unhashed files such
+    # as the favicon.
     location / {
-        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;
     }
 }

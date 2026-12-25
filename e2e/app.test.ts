@@ -97,3 +97,27 @@ test('logout posts to /logout and shows the login screen', async ({ page }) => {
 	expect((await logout).method()).toBe('POST');
 	await expect(page.getByRole('link', { name: 'Login with Discord' })).toBeVisible();
 });
+
+test('shows the sign-in screen when the session ends while the page is open', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.goto('/');
+	await expect(page.getByText('Groceries')).toBeVisible();
+
+	// Registered last, so it answers first: every call from now on is unauthenticated.
+	await mockUnauthenticatedApi(page);
+	await page.getByPlaceholder('New list name…').fill('My new list');
+	await page.getByRole('button', { name: 'Add' }).click();
+	await expect(page.getByRole('link', { name: 'Login with Discord' })).toBeVisible();
+});
+
+test('says the server is unavailable, and recovers on Try again', async ({ page }) => {
+	await page.route('/api/v1/**', (route) => route.fulfill({ status: 503 }));
+	await page.goto('/');
+	await expect(page.getByText("Can't reach the server right now.")).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Login with Discord' })).toBeHidden();
+
+	await page.unrouteAll();
+	await mockAuthenticatedApi(page);
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByText('Groceries')).toBeVisible();
+});
