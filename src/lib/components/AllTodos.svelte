@@ -62,7 +62,13 @@
 </script>
 
 <div class="space-y-6">
-	<FilterTabs bind:filter onchange={() => (page = 1)} />
+	<FilterTabs
+		bind:filter
+		onchange={() => {
+			page = 1;
+			write.clearError();
+		}}
+	/>
 
 	{#if write.error}
 		<p role="alert" class="text-center text-sm text-red-500">{write.error}</p>
@@ -82,5 +88,5 @@
 		</ul>
 	{/if}
 
-	<Pager bind:page {totalPages} />
+	<Pager bind:page {totalPages} onchange={write.clearError} />
 </div>

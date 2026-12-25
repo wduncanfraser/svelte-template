@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from '#lib/api/limits.ts';
+	import { nameTooLong } from '#lib/api/limits.ts';
+	import NameTooLong from './NameTooLong.svelte';
 	import type { TodoListResponse } from '#lib/api/client.ts';
 
 	interface Props {
@@ -17,10 +18,15 @@
 	let editing = $state(false);
 	let editName = $state('');
 	let editDescription = $state('');
+	// The version the edit started from: the list can be reloaded while the form is open, and saving against the newer
+	// version would overwrite a change this form never showed.
+	let editVersion = $state(0);
+	const hintId = $derived(`${list.id}-name-hint`);
 
 	function startEdit() {
 		editName = list.name;
 		editDescription = list.description ?? '';
+		editVersion = list.version;
 		editing = true;
 	}
 
@@ -32,9 +38,18 @@
 		event.preventDefault();
 		const name = editName.trim();
 		if (!name) return;
-		// Close only once it's saved, so a failed edit keeps what was typed.
-		if (await onedit({ ...list, name, description: editDescription.trim() || undefined }))
+		const saved = await onedit({
+			...list,
+			version: editVersion,
+			name,
+			description: editDescription.trim() || undefined
+		});
+		if (saved) {
 			editing = false;
+		} else if (list.version !== editVersion) {
+			// Changed elsewhere (a 412): show the latest, to edit again. Otherwise keep what was typed.
+			startEdit();
+		}
 	}
 </script>
 
@@ -45,15 +60,16 @@
 				<input
 					type="text"
 					bind:value={editName}
-					maxlength={NAME_MAX_LENGTH}
 					placeholder="List name"
 					aria-label="List name"
+					aria-invalid={nameTooLong(editName)}
+					aria-describedby={nameTooLong(editName) ? hintId : undefined}
 					class="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 				/>
+				<NameTooLong name={editName} id={hintId} />
 				<input
 					type="text"
 					bind:value={editDescription}
-					maxlength={DESCRIPTION_MAX_LENGTH}
 					placeholder="Description (optional)"
 					aria-label="Description"
 					class="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
@@ -61,7 +77,7 @@
 			</div>
 			<button
 				type="submit"
-				disabled={disabled || !editName.trim()}
+				disabled={disabled || !editName.trim() || nameTooLong(editName)}
 				class="rounded-md bg-indigo-600 px-3 py-1 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
 			>
 				Save

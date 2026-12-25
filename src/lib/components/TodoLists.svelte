@@ -6,12 +6,13 @@
 		listTodoLists,
 		updateTodoList
 	} from '#lib/api/client.ts';
-	import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from '#lib/api/limits.ts';
+	import { nameTooLong } from '#lib/api/limits.ts';
 	import { idempotencyKeys } from '#lib/api/idempotency.ts';
 	import { latest } from '#lib/api/latest.ts';
 	import { lastPage } from '#lib/api/paging.ts';
 	import { writes } from '#lib/api/writes.svelte.ts';
 	import type { TodoListResponse } from '#lib/api/client.ts';
+	import NameTooLong from './NameTooLong.svelte';
 	import Pager from './Pager.svelte';
 	import TodoListCard from './TodoListCard.svelte';
 
@@ -90,24 +91,25 @@
 				type="text"
 				bind:value={newListName}
 				disabled={write.saving}
-				maxlength={NAME_MAX_LENGTH}
 				placeholder="New list name…"
 				aria-label="New list name"
+				aria-invalid={nameTooLong(newListName)}
+				aria-describedby={nameTooLong(newListName) ? 'new-list-name-hint' : undefined}
 				class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 			/>
 			<button
 				type="submit"
 				class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
-				disabled={write.saving || !newListName.trim()}
+				disabled={write.saving || !newListName.trim() || nameTooLong(newListName)}
 			>
 				Add
 			</button>
 		</div>
+		<NameTooLong name={newListName} id="new-list-name-hint" />
 		<input
 			type="text"
 			bind:value={newListDescription}
 			disabled={write.saving}
-			maxlength={DESCRIPTION_MAX_LENGTH}
 			placeholder="Description (optional)"
 			aria-label="New list description"
 			class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
@@ -132,5 +134,5 @@
 		</ul>
 	{/if}
 
-	<Pager bind:page {totalPages} />
+	<Pager bind:page {totalPages} onchange={write.clearError} />
 </div>

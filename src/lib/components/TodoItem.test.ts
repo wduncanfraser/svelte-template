@@ -85,8 +85,11 @@ describe('TodoItem', () => {
 		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete: () => {} });
 		const toggle = screen.getByRole('button', { name: 'Cook dinner' });
 		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		// It controls the details only while they're shown: a reference to a missing element would be broken.
+		expect(toggle).not.toHaveAttribute('aria-controls');
 		await user.click(toggle);
 		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')).toBeInTheDocument();
 		expect(screen.getByText('Created')).toBeInTheDocument();
 	});
 
