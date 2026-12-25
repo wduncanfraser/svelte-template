@@ -28,7 +28,7 @@ SvelteKit 3: all SvelteKit, Vite and Vitest config lives in `vite.config.ts` (ki
 
 ### Code Generation (do not edit `src/lib/generated/`)
 
-The OpenAPI contract lives at `src/lib/contracts/todo.yaml` — a committed copy of the backend's bundled spec. Update it manually when the backend publishes a new contract version, then run `pnpm generate-api` to regenerate the client. Commit both changes together.
+The OpenAPI contract lives at `src/lib/contracts/todo.yaml` — a committed copy of the backend's bundled spec. Update it manually when the backend publishes a new contract version, then run `pnpm generate-api` to regenerate the client. Commit both changes together. The [templates](https://github.com/wduncanfraser/templates) repository's drift check compares this copy with the backends' bundle every day, and opens a `drift` issue there while they differ.
 
 After changing `src/lib/contracts/todo.yaml`, run:
 
