@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockAuthenticatedApi, mockTodoLists, mockUnauthenticatedApi } from './fixtures';
+import { mockAuthenticatedApi, mockTodoLists, mockTodos, mockUnauthenticatedApi } from './fixtures';
 
 test('shows login screen when unauthenticated', async ({ page }) => {
 	await mockUnauthenticatedApi(page);
@@ -101,6 +101,21 @@ test('logout posts to /logout and shows the login screen', async ({ page }) => {
 	await page.getByRole('button', { name: 'Logout' }).click();
 	expect((await logout).method()).toBe('POST');
 	await expect(page.getByRole('link', { name: 'Login with Discord' })).toBeVisible();
+});
+
+test('a failed logout says so and stays signed in', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.route('/logout', (route) => route.fulfill({ status: 500 }));
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Logout' }).click();
+	await expect(page.getByRole('alert')).toHaveText("Couldn't sign out. Try again.");
+	await expect(page.getByText('Groceries')).toBeVisible();
+
+	// Unreachable is the same.
+	await page.route('/logout', (route) => route.abort());
+	await page.getByRole('button', { name: 'Logout' }).click();
+	await expect(page.getByRole('alert')).toHaveText("Couldn't sign out. Try again.");
+	await expect(page.getByRole('link', { name: 'Login with Discord' })).toBeHidden();
 });
 
 test('shows the sign-in screen when the session ends while the page is open', async ({ page }) => {
@@ -210,4 +225,36 @@ test('the filter buttons say which is selected', async ({ page }) => {
 		'aria-pressed',
 		'false'
 	);
+});
+
+test('a slow response for an earlier filter is dropped', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	let answer = () => {};
+	const answered = new Promise<void>((resolve) => (answer = resolve));
+	// Completed answers only when the test lets it through; Active answers at once.
+	await page.route(/\/api\/v1\/todos\?/, async (route) => {
+		const completed = new URL(route.request().url()).searchParams.get('completed');
+		if (completed === 'true') await answered;
+		const data = mockTodos.filter((t) => completed === null || String(t.completed) === completed);
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ data, pagination: { totalPages: 1 } })
+		});
+	});
+	await page.goto('/todos');
+	await expect(page.getByText('Walk the dog')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Completed' }).click();
+	await page.getByRole('button', { name: 'Active' }).click();
+	await expect(page.getByText('Walk the dog')).toBeHidden();
+	await expect(page.getByText('Buy groceries')).toBeVisible();
+
+	const late = page.waitForResponse((r) => r.url().includes('completed=true'));
+	answer();
+	await late;
+	// Give the page time to (wrongly) apply the late response.
+	await page.waitForTimeout(200);
+	await expect(page.getByText('Walk the dog')).toBeHidden();
+	await expect(page.getByText('Buy groceries')).toBeVisible();
 });
