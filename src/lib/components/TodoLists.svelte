@@ -6,6 +6,7 @@
 		listTodoLists,
 		updateTodoList
 	} from '#lib/api/client.ts';
+	import { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } from '#lib/api/limits.ts';
 	import { idempotencyKeys } from '#lib/api/idempotency.ts';
 	import { latest } from '#lib/api/latest.ts';
 	import { lastPage } from '#lib/api/paging.ts';
@@ -58,8 +59,8 @@
 		}
 	}
 
-	async function handleEdit(updated: TodoListResponse) {
-		await write.run(() =>
+	async function handleEdit(updated: TodoListResponse): Promise<boolean> {
+		return write.run(() =>
 			updateTodoList({
 				path: { 'list-id': updated.id },
 				body: { name: updated.name, description: updated.description },
@@ -89,6 +90,7 @@
 				type="text"
 				bind:value={newListName}
 				disabled={write.saving}
+				maxlength={NAME_MAX_LENGTH}
 				placeholder="New list name…"
 				aria-label="New list name"
 				class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
@@ -105,6 +107,7 @@
 			type="text"
 			bind:value={newListDescription}
 			disabled={write.saving}
+			maxlength={DESCRIPTION_MAX_LENGTH}
 			placeholder="Description (optional)"
 			aria-label="New list description"
 			class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"

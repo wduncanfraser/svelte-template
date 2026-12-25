@@ -29,7 +29,12 @@
 			type="checkbox"
 			checked={todo.completed}
 			{disabled}
-			onchange={() => ontoggle(todo)}
+			onchange={(event) => {
+				// Show the saved state until the reload brings the new one: if the update fails, the reloaded value
+				// is unchanged, and the box would otherwise stay flipped.
+				event.currentTarget.checked = todo.completed;
+				ontoggle(todo);
+			}}
 			aria-label={todo.completed ? `Mark ${todo.name} not complete` : `Mark ${todo.name} complete`}
 			class="size-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
 		/>
