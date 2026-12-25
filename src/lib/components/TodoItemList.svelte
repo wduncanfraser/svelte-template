@@ -7,6 +7,7 @@
 		updateTodoInList
 	} from '#lib/api/client.ts';
 	import { idempotencyKeys } from '#lib/api/idempotency.ts';
+	import { latest } from '#lib/api/latest.ts';
 	import { lastPage } from '#lib/api/paging.ts';
 	import { writes } from '#lib/api/writes.svelte.ts';
 	import type { TodoResponse } from '#lib/api/client.ts';
@@ -27,15 +28,19 @@
 	let newTodoName = $state('');
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	const requests = latest();
 	const createKeys = idempotencyKeys();
 
 	async function fetchTodos(currentFilter: Filter = filter, currentPage: number = page) {
+		const current = requests.start();
 		loading = true;
 		error = null;
 		const result = await listTodosInList({
 			path: { 'list-id': listId },
 			query: { completed: completedParam(currentFilter), page: currentPage }
 		});
+		// A newer fetch has started (another page or filter): its answer is the one to show.
+		if (!current()) return;
 		if (result.data) {
 			todos = result.data.data;
 			totalPages = result.data.pagination.totalPages;
