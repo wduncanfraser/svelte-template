@@ -45,8 +45,8 @@ Writes follow the API's safety patterns:
 
 - **Updates and deletes** send `If-Match` with the version of the resource on screen (`ifMatch(version)` in `src/lib/api/client.ts`). If someone else changed it first, the API answers 412: the page says so and reloads.
 - **Creates** send an `Idempotency-Key` (`src/lib/api/idempotency.ts`). Submitting the same form again after a failure reuses the key, so a create whose response was lost isn't made twice.
-- **Errors** from a create, update or delete show above the list (`mutationError` in `src/lib/api/problems.ts`). A 403, 404 or 422 shows the API's own message.
-- **One write at a time.** While a write is in flight, the screen's write controls are disabled (`writes()` in `src/lib/api/writes.svelte.ts`), so a second click can't send a second request.
+- **Errors** from a create, update or delete show above the list (`mutationError` in `src/lib/api/problems.ts`). A 400, 403, 404 or 422 shows the API's own message.
+- **One write at a time.** While a write is in flight, the screen's write controls are disabled (`writes()` in `src/lib/api/writes.svelte.ts`), so a second click can't send a second request. The create fields only stop taking input, so they keep the keyboard's focus.
 - **After a delete**, a page left past the end moves back to the new last page (`lastPage()` in `src/lib/api/paging.ts`).
 - **Only the newest fetch is shown.** Switching page or filter quickly can't leave the screen showing an older, slower response (`latest()` in `src/lib/api/latest.ts`).
 

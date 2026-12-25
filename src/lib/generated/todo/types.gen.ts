@@ -74,12 +74,12 @@ export type ProblemDetails = {
 };
 
 /**
- * The unique identifier of the Todo list.
+ * The unique identifier of the Todo.
  */
 export type TodoId = string;
 
 /**
- * The unique identifier of the Todo.
+ * The unique identifier of the Todo list.
  */
 export type TodoListId = string;
 
