@@ -98,9 +98,17 @@ describe('TodoItem', () => {
 		expect(screen.getByRole('checkbox', { name: 'Mark Cook dinner complete' })).toBeInTheDocument();
 	});
 
-	it('disables its checkbox and delete button while a write is in flight', () => {
-		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete: () => {}, disabled: true });
-		expect(screen.getByRole('checkbox')).toBeDisabled();
+	it('disables its checkbox and delete button while a write is in flight', async () => {
+		const user = userEvent.setup();
+		const ontoggle = vi.fn();
+		render(TodoItem, { todo: baseTodo, ontoggle, ondelete: () => {}, disabled: true });
+		const checkbox = screen.getByRole('checkbox');
+		await user.click(checkbox);
+		expect(ontoggle).not.toHaveBeenCalled();
+		expect(checkbox).not.toBeChecked();
+		// Only marked disabled, so it keeps the keyboard's focus.
+		expect(checkbox).toHaveAttribute('aria-disabled', 'true');
+		expect(checkbox).toBeEnabled();
 		expect(screen.getByRole('button', { name: 'Delete Cook dinner' })).toBeDisabled();
 	});
 
