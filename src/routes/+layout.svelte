@@ -17,11 +17,25 @@
 	});
 </script>
 
-{#if auth.authenticated === null}
+{#if auth.status === 'checking'}
 	<div class="flex min-h-screen items-center justify-center bg-gray-50">
 		<p class="text-gray-500">Loading…</p>
 	</div>
-{:else if auth.authenticated === false}
+{:else if auth.status === 'unavailable'}
+	<div class="flex min-h-screen items-center justify-center bg-gray-50">
+		<div class="text-center" role="alert">
+			<h1 class="mb-4 text-2xl font-bold text-gray-900">Todo App</h1>
+			<p class="mb-6 text-gray-600">Can't reach the server right now.</p>
+			<button
+				type="button"
+				onclick={checkAuth}
+				class="rounded-md bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
+			>
+				Try again
+			</button>
+		</div>
+	</div>
+{:else if auth.status === 'signed-out'}
 	<div class="flex min-h-screen items-center justify-center bg-gray-50">
 		<div class="text-center">
 			<h1 class="mb-4 text-2xl font-bold text-gray-900">Todo App</h1>

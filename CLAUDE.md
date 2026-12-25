@@ -42,9 +42,10 @@ Auth is session-cookie based (httpOnly, set by the backend after Discord OAuth).
 
 - Login: link to `GET /login` (initiates Discord OAuth on the backend)
 - Logout: a button calling `logout()`, a `POST /logout` (the backend deletes the session and cookie, and answers 204)
-- Auth state: detected by calling the API; a 401 means unauthenticated (the backend never redirects)
+- Auth state: detected by calling the API; a 401 means unauthenticated (the backend never redirects). Any other failure, or no answer, is `unavailable`: the layout says so and offers Try again
+- A 401 on any call through the generated client sets `signed-out` (the response interceptor in `src/lib/api/client.ts`), so a session that ends mid-use shows the sign-in screen
 
-`src/lib/auth.svelte.ts` exports `checkAuth()`, `logout()` and `getAuthState()`. The root layout (`src/routes/+layout.svelte`) checks auth on mount and renders either the login screen or the app.
+`src/lib/auth.svelte.ts` exports `checkAuth()`, `signedOut()`, `logout()` and `getAuthState()`, whose `status` is `checking`, `signed-in`, `signed-out` or `unavailable`. The root layout (`src/routes/+layout.svelte`) checks auth on mount and renders a screen for each.
 
 ### Writes
 
@@ -56,10 +57,11 @@ Auth is session-cookie based (httpOnly, set by the backend after Discord OAuth).
 
 ```
 src/lib/
-  api/client.ts          # Configures generated client (baseUrl); ifMatch()
+  api/base.ts            # API_BASE_URL: the API is on the app's own origin
+  api/client.ts          # Configures generated client; signs out on a 401; ifMatch()
   api/idempotency.ts     # Idempotency keys for create forms
   api/problems.ts        # mutationError(): the message for a failed write
-  auth.svelte.ts         # Auth state, checkAuth() and logout()
+  auth.svelte.ts         # Auth status, checkAuth(), signedOut() and logout()
   contracts/todo.yaml    # OpenAPI contract (do not edit — update from backend)
   generated/todo/        # Generated API client (do not edit)
   components/
@@ -81,7 +83,7 @@ src/routes/
 
 ### Testing
 
-Tests run in jsdom via Vitest (configured in the `test` block of `vite.config.ts`). The setup file at `src/test/setup.ts` imports `@testing-library/jest-dom` matchers. New test files go alongside their source file or under `src/test/`.
+Unit tests run in jsdom via Vitest (configured in the `test` block of `vite.config.ts`). End-to-end tests (`e2e/`) run in Playwright against the dev server, with the API mocked by `page.route` (`e2e/fixtures.ts`). The setup file at `src/test/setup.ts` imports `@testing-library/jest-dom` matchers. New test files go alongside their source file or under `src/test/`.
 
 ### Todo Feature (Removable)
 
@@ -89,6 +91,6 @@ The todo feature is self-contained in `src/lib/components/`, `src/routes/lists/`
 
 ### Deployment
 
-Multi-stage Docker build: `node:24-alpine` builds the static assets, `nginx:alpine` serves them. nginx proxies `/api/`, `/login`, `/logout`, `/callback` to the backend.
+Multi-stage Docker build: `node` builds the static assets, and `nginxinc/nginx-unprivileged` serves them as a non-root user on port 8080 (compose maps it to 80). Image tags are pinned in full so Dependabot can bump them. nginx (`nginx/default.conf.template`) proxies `/api/` and exactly `/login`, `/logout` and `/callback` to the backend, with the shared settings in `nginx/proxy.conf` (copied outside `conf.d`, which nginx loads on its own). Only `/_app/immutable/` is cached long-term.
 
-Environment variables: `PUBLIC_API_BASE_URL` overrides the API base path (build-time). `BACKEND_HOST` and `BACKEND_PORT` set the nginx upstream (substituted at container startup via `envsubst`).
+The app calls the API on its own origin (`API_BASE_URL` in `src/lib/api/base.ts`); there's no build-time setting. `BACKEND_HOST` and `BACKEND_PORT` set the nginx upstream (substituted at container startup via `envsubst`).
