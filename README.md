@@ -142,3 +142,9 @@ The app always calls the API on its own origin, at `/api/v1`. nginx (or the Vite
 ## Container image
 
 The image builds the app with Node, then serves it with nginx's official non-root image (`nginxinc/nginx-unprivileged`), listening on port 8080. SvelteKit's hashed files under `/_app/immutable/` are cached for a year; everything else, including `index.html`, is revalidated on each load. nginx waits at most 5 seconds to connect to the backend, so an outage shows the "can't reach the server" page instead of loading for a minute.
+
+Security headers:
+
+- **Every response** gets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, and a `Content-Security-Policy` that stops other sites framing the app (`frame-ancestors 'none'`). They're in `nginx/security-headers.conf`, and nginx leaves its version out of responses.
+- **Scripts, styles and API calls** are limited by a second policy that SvelteKit writes into the page as a `<meta>` tag (the `csp` option in `vite.config.ts`). It allows only the app's own files, plus its inline startup script by hash. The two policies apply together. The dev server doesn't apply the `<meta>` policy; the built app does.
+- **HSTS** isn't set here. Set it wherever TLS ends, such as the ingress.

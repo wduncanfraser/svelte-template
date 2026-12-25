@@ -20,5 +20,6 @@ COPY --from=build /app/build /usr/share/nginx/html
 # conf.d, where nginx would load it on its own.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY nginx/proxy.conf /etc/nginx/proxy.conf
+COPY nginx/security-headers.conf /etc/nginx/security-headers.conf
 
 EXPOSE 8080
