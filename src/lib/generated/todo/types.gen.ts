@@ -33,6 +33,7 @@ export type ErrorItem = {
      *
      * - `FIELD_REQUIRED`: A required field or parameter is missing
      * - `GENERIC_VALIDATION_ERROR`: The value is invalid for a reason no other validation code describes
+     * - `IDEMPOTENCY_KEY_REUSED`: The `Idempotency-Key` was already used for a different request
      * - `INVALID_FORMAT`: The value has the wrong type or could not be converted to the expected format
      * - `INVALID_SIZE`: The length of the value is not within constraints
      * - `REQUEST_DESERIALIZATION_ERROR`: The request body could not be parsed
@@ -98,6 +99,11 @@ export type CreatedAt = string;
 export type UpdatedAt = string;
 
 /**
+ * The resource's version: 1 when created, and one higher after each update. Its `ETag` is this number in double quotes, so a client can send `If-Match` for an item from a listing without reading it first.
+ */
+export type Version = number;
+
+/**
  * A todo item.
  */
 export type TodoResponse = {
@@ -118,6 +124,7 @@ export type TodoResponse = {
     createdBy: string;
     createdAt: CreatedAt;
     updatedAt: UpdatedAt;
+    version: Version;
 };
 
 /**
@@ -153,6 +160,7 @@ export type TodoListResponse = {
     createdBy: string;
     createdAt: CreatedAt;
     updatedAt: UpdatedAt;
+    version: Version;
 };
 
 /**
@@ -198,9 +206,19 @@ export type PageNumber = number;
 export type TodoCompleted = boolean;
 
 /**
+ * Makes the create safe to retry. The first request with a key creates the resource; a retry with the same key and the same body (byte for byte) gets the first response again and creates nothing. Reusing a key with a different body, or on another endpoint, is a 422 with the `IDEMPOTENCY_KEY_REUSED` code. Keys are scoped to the user and remembered for 24 hours by default. A request that fails isn't remembered, so it can be retried with the same key.
+ */
+export type IdempotencyKey = string;
+
+/**
  * The unique identifier of the Todo list.
  */
 export type TodoListId2 = TodoListId;
+
+/**
+ * Makes the change conditional on the resource's version (RFC 9110). Send the `ETag` from the response the client last read, or `*` to require only that the resource exists. Comparison is strong, so a weak tag (`W/"3"`) never matches. If no listed tag matches the current version, nothing changes and the response is a 412. Without the header, the change applies whatever the version.
+ */
+export type IfMatch = string;
 
 /**
  * The unique identifier of the Todo.
@@ -306,6 +324,12 @@ export type CreateTodoListData = {
      * The request body for creating a Todo list.
      */
     body: CreateTodoListRequest;
+    headers?: {
+        /**
+         * Makes the create safe to retry. The first request with a key creates the resource; a retry with the same key and the same body (byte for byte) gets the first response again and creates nothing. Reusing a key with a different body, or on another endpoint, is a 422 with the `IDEMPOTENCY_KEY_REUSED` code. Keys are scoped to the user and remembered for 24 hours by default. A request that fails isn't remembered, so it can be retried with the same key.
+         */
+        'Idempotency-Key'?: string;
+    };
     path?: never;
     query?: never;
     url: '/todo-lists';
@@ -343,6 +367,12 @@ export type CreateTodoListResponse = CreateTodoListResponses[keyof CreateTodoLis
 
 export type DeleteTodoListData = {
     body?: never;
+    headers?: {
+        /**
+         * Makes the change conditional on the resource's version (RFC 9110). Send the `ETag` from the response the client last read, or `*` to require only that the resource exists. Comparison is strong, so a weak tag (`W/"3"`) never matches. If no listed tag matches the current version, nothing changes and the response is a 412. Without the header, the change applies whatever the version.
+         */
+        'If-Match'?: string;
+    };
     path: {
         /**
          * The unique identifier of the Todo list.
@@ -363,9 +393,17 @@ export type DeleteTodoListErrors = {
      */
     401: ProblemDetails;
     /**
+     * Forbidden. The user can read the resource but lacks the permission this operation needs, such as `can_write` or `can_delete`. A user who can't read it at all gets a 404 instead, so its existence isn't revealed.
+     */
+    403: ProblemDetails;
+    /**
      * The specified resource was not found
      */
     404: ProblemDetails;
+    /**
+     * The resource has changed since the `If-Match` tag was read. Read it again and retry.
+     */
+    412: ProblemDetails;
     /**
      * An unexpected error occurred when processing the request.
      */
@@ -430,6 +468,12 @@ export type UpdateTodoListData = {
      * The request body for updating a Todo list.
      */
     body: UpdateTodoListRequest;
+    headers?: {
+        /**
+         * Makes the change conditional on the resource's version (RFC 9110). Send the `ETag` from the response the client last read, or `*` to require only that the resource exists. Comparison is strong, so a weak tag (`W/"3"`) never matches. If no listed tag matches the current version, nothing changes and the response is a 412. Without the header, the change applies whatever the version.
+         */
+        'If-Match'?: string;
+    };
     path: {
         /**
          * The unique identifier of the Todo list.
@@ -450,9 +494,17 @@ export type UpdateTodoListErrors = {
      */
     401: ProblemDetails;
     /**
+     * Forbidden. The user can read the resource but lacks the permission this operation needs, such as `can_write` or `can_delete`. A user who can't read it at all gets a 404 instead, so its existence isn't revealed.
+     */
+    403: ProblemDetails;
+    /**
      * The specified resource was not found
      */
     404: ProblemDetails;
+    /**
+     * The resource has changed since the `If-Match` tag was read. Read it again and retry.
+     */
+    412: ProblemDetails;
     /**
      * Unprocessable Entity.
      */
@@ -537,6 +589,12 @@ export type CreateTodoInListData = {
      * The request body for creating a Todo.
      */
     body: CreateTodoRequest;
+    headers?: {
+        /**
+         * Makes the create safe to retry. The first request with a key creates the resource; a retry with the same key and the same body (byte for byte) gets the first response again and creates nothing. Reusing a key with a different body, or on another endpoint, is a 422 with the `IDEMPOTENCY_KEY_REUSED` code. Keys are scoped to the user and remembered for 24 hours by default. A request that fails isn't remembered, so it can be retried with the same key.
+         */
+        'Idempotency-Key'?: string;
+    };
     path: {
         /**
          * The unique identifier of the Todo list.
@@ -556,6 +614,10 @@ export type CreateTodoInListErrors = {
      * Unauthorized. The request requires authentication.
      */
     401: ProblemDetails;
+    /**
+     * Forbidden. The user can read the resource but lacks the permission this operation needs, such as `can_write` or `can_delete`. A user who can't read it at all gets a 404 instead, so its existence isn't revealed.
+     */
+    403: ProblemDetails;
     /**
      * The specified resource was not found
      */
@@ -583,6 +645,12 @@ export type CreateTodoInListResponse = CreateTodoInListResponses[keyof CreateTod
 
 export type DeleteTodoInListData = {
     body?: never;
+    headers?: {
+        /**
+         * Makes the change conditional on the resource's version (RFC 9110). Send the `ETag` from the response the client last read, or `*` to require only that the resource exists. Comparison is strong, so a weak tag (`W/"3"`) never matches. If no listed tag matches the current version, nothing changes and the response is a 412. Without the header, the change applies whatever the version.
+         */
+        'If-Match'?: string;
+    };
     path: {
         /**
          * The unique identifier of the Todo list.
@@ -607,9 +675,17 @@ export type DeleteTodoInListErrors = {
      */
     401: ProblemDetails;
     /**
+     * Forbidden. The user can read the resource but lacks the permission this operation needs, such as `can_write` or `can_delete`. A user who can't read it at all gets a 404 instead, so its existence isn't revealed.
+     */
+    403: ProblemDetails;
+    /**
      * The specified resource was not found
      */
     404: ProblemDetails;
+    /**
+     * The resource has changed since the `If-Match` tag was read. Read it again and retry.
+     */
+    412: ProblemDetails;
     /**
      * An unexpected error occurred when processing the request.
      */
@@ -678,6 +754,12 @@ export type UpdateTodoInListData = {
      * The request body for updating a Todo.
      */
     body: UpdateTodoRequest;
+    headers?: {
+        /**
+         * Makes the change conditional on the resource's version (RFC 9110). Send the `ETag` from the response the client last read, or `*` to require only that the resource exists. Comparison is strong, so a weak tag (`W/"3"`) never matches. If no listed tag matches the current version, nothing changes and the response is a 412. Without the header, the change applies whatever the version.
+         */
+        'If-Match'?: string;
+    };
     path: {
         /**
          * The unique identifier of the Todo list.
@@ -702,9 +784,17 @@ export type UpdateTodoInListErrors = {
      */
     401: ProblemDetails;
     /**
+     * Forbidden. The user can read the resource but lacks the permission this operation needs, such as `can_write` or `can_delete`. A user who can't read it at all gets a 404 instead, so its existence isn't revealed.
+     */
+    403: ProblemDetails;
+    /**
      * The specified resource was not found
      */
     404: ProblemDetails;
+    /**
+     * The resource has changed since the `If-Match` tag was read. Read it again and retry.
+     */
+    412: ProblemDetails;
     /**
      * Unprocessable Entity.
      */

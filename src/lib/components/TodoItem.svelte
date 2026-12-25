@@ -5,7 +5,7 @@
 	interface Props {
 		todo: TodoResponse;
 		ontoggle: (todo: TodoResponse) => void;
-		ondelete: (id: string) => void;
+		ondelete: (todo: TodoResponse) => void;
 	}
 
 	const { todo, ontoggle, ondelete }: Props = $props();
@@ -44,7 +44,7 @@
 			{expanded ? '▴' : '▾'}
 		</button>
 		<button
-			onclick={() => ondelete(todo.id)}
+			onclick={() => ondelete(todo)}
 			class="text-gray-400 hover:text-red-500"
 			aria-label="Delete todo"
 		>

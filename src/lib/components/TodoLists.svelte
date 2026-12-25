@@ -2,9 +2,12 @@
 	import {
 		createTodoList,
 		deleteTodoList,
+		ifMatch,
 		listTodoLists,
 		updateTodoList
 	} from '#lib/api/client.ts';
+	import { idempotencyKeys } from '#lib/api/idempotency.ts';
+	import { mutationError } from '#lib/api/problems.ts';
 	import type { TodoListResponse } from '#lib/api/client.ts';
 	import TodoListCard from './TodoListCard.svelte';
 
@@ -15,6 +18,8 @@
 	let newListDescription = $state('');
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let actionError = $state<string | null>(null);
+	const createKeys = idempotencyKeys();
 
 	async function fetchLists(currentPage: number = page) {
 		loading = true;
@@ -34,8 +39,14 @@
 		const name = newListName.trim();
 		if (!name) return;
 		const description = newListDescription.trim() || null;
-		const result = await createTodoList({ body: { name, description } });
+		const body = { name, description };
+		const result = await createTodoList({
+			body,
+			headers: { 'Idempotency-Key': createKeys.keyFor(body) }
+		});
+		actionError = mutationError(result);
 		if (result.data) {
+			createKeys.done();
 			newListName = '';
 			newListDescription = '';
 			await fetchLists();
@@ -43,15 +54,21 @@
 	}
 
 	async function handleEdit(updated: TodoListResponse) {
-		await updateTodoList({
+		const result = await updateTodoList({
 			path: { 'list-id': updated.id },
-			body: { name: updated.name, description: updated.description }
+			body: { name: updated.name, description: updated.description },
+			headers: { 'If-Match': ifMatch(updated.version) }
 		});
+		actionError = mutationError(result);
 		await fetchLists();
 	}
 
-	async function handleDelete(id: string) {
-		await deleteTodoList({ path: { 'list-id': id } });
+	async function handleDelete(list: TodoListResponse) {
+		const result = await deleteTodoList({
+			path: { 'list-id': list.id },
+			headers: { 'If-Match': ifMatch(list.version) }
+		});
+		actionError = mutationError(result);
 		await fetchLists();
 	}
 
@@ -84,6 +101,10 @@
 			class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
 		/>
 	</form>
+
+	{#if actionError}
+		<p role="alert" class="text-center text-sm text-red-500">{actionError}</p>
+	{/if}
 
 	{#if loading}
 		<p class="text-center text-sm text-gray-400">Loading…</p>
