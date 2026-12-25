@@ -12,6 +12,16 @@
 	const listsHref = resolve('/');
 	const todosHref = resolve('todos');
 
+	let signingOut = $state(false);
+	let logoutFailed = $state(false);
+
+	async function handleLogout() {
+		signingOut = true;
+		logoutFailed = false;
+		logoutFailed = !(await logout());
+		signingOut = false;
+	}
+
 	onMount(async () => {
 		await checkAuth();
 	});
@@ -76,9 +86,19 @@
 						</a>
 					</nav>
 				</div>
-				<button type="button" onclick={logout} class="text-sm text-gray-500 hover:text-gray-700">
-					Logout
-				</button>
+				<div class="flex items-center gap-3">
+					{#if logoutFailed}
+						<p role="alert" class="text-sm text-red-600">Couldn't sign out. Try again.</p>
+					{/if}
+					<button
+						type="button"
+						onclick={handleLogout}
+						disabled={signingOut}
+						class="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
+					>
+						Logout
+					</button>
+				</div>
 			</div>
 		</header>
 		<main class="mx-auto max-w-2xl px-4 py-8">

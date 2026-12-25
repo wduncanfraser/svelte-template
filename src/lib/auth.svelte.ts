@@ -38,8 +38,17 @@ export function signedOut(): void {
 /**
  * Signs out: the backend deletes the session and its cookie, and answers 204 with or without a session.
  * It's a POST so another site can't sign the user out with a link.
+ *
+ * Returns false if the request failed or the backend didn't answer with a 2xx. The session may still exist then, so
+ * the user stays signed in and can try again.
  */
-export async function logout(): Promise<void> {
-	await fetch('/logout', { method: 'POST' });
+export async function logout(): Promise<boolean> {
+	try {
+		const response = await fetch('/logout', { method: 'POST' });
+		if (!response.ok) return false;
+	} catch {
+		return false;
+	}
 	signedOut();
+	return true;
 }

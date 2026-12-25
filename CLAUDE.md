@@ -41,7 +41,7 @@ pnpm generate-api
 Auth is session-cookie based (httpOnly, set by the backend after Discord OAuth). The frontend never handles tokens directly.
 
 - Login: link to `GET /login` (initiates Discord OAuth on the backend)
-- Logout: a button calling `logout()`, a `POST /logout` (the backend deletes the session and cookie, and answers 204)
+- Logout: a button calling `logout()`, a `POST /logout` (the backend deletes the session and cookie, and answers 204). `logout()` returns false if the request fails or isn't a 2xx; the layout then shows an alert and stays signed in
 - Auth state: detected by calling the API; a 401 means unauthenticated (the backend never redirects). Any other failure, or no answer, is `unavailable`: the layout says so and offers Try again
 - A 401 on any call through the generated client sets `signed-out` (the response interceptor in `src/lib/api/client.ts`), so a session that ends mid-use shows the sign-in screen
 
@@ -52,6 +52,7 @@ Auth is session-cookie based (httpOnly, set by the backend after Discord OAuth).
 - Updates and deletes send `If-Match: ifMatch(resource.version)`. Pass the whole resource to handlers (e.g. `ondelete(todo)`), not just its id, so the version travels with it. A 412 means it changed elsewhere: show the message and refetch.
 - Creates send `'Idempotency-Key': keys.keyFor(body)` from an `idempotencyKeys()` per form, and call `keys.done()` on success.
 - Run every create, update and delete through the screen's `writes(reload)` (`src/lib/api/writes.svelte.ts`): `write.run(() => sdkCall(...))`. It sets `write.saving` while the request is in flight, keeps `write.error` from `mutationError(result)`, and reloads. Disable the screen's write controls while `write.saving` (rows take a `disabled` prop), and show `write.error` with `role="alert"`.
+- Start each list fetch with `const current = requests.start()` (`requests = latest()`, `src/lib/api/latest.ts`) and return without touching state if `!current()` once it answers, so a slow response can't replace a newer one.
 - After a fetch, set `page = lastPage(page, totalPages, rows.length)` (`src/lib/api/paging.ts`), so deleting the last item on the last page moves back a page.
 - Give each input an `aria-label`, and name row buttons after their row (`Delete <name>`).
 
@@ -63,6 +64,7 @@ src/lib/
   api/client.ts          # Configures generated client; signs out on a 401; ifMatch()
   api/idempotency.ts     # Idempotency keys for create forms
   api/problems.ts        # mutationError(): the message for a failed write
+  api/latest.ts          # latest(): drop a response a newer fetch has replaced
   api/paging.ts          # lastPage(): stay on a page that exists after a delete
   api/writes.svelte.ts   # writes(): a screen's writes, with `saving` and the error
   auth.svelte.ts         # Auth status, checkAuth(), signedOut() and logout()
