@@ -22,6 +22,18 @@ test('can create a todo list', async ({ page }) => {
 	await expect(page.getByText('Groceries')).toBeVisible();
 });
 
+test('keeps the focus on the name field after creating with Enter', async ({ page }) => {
+	await mockAuthenticatedApi(page);
+	await page.goto('/');
+	const name = page.getByPlaceholder('New list name…');
+	await name.fill('My new list');
+	const create = page.waitForResponse((r) => r.request().method() === 'POST');
+	await name.press('Enter');
+	await create;
+	await expect(name).toHaveValue('');
+	await expect(name).toBeFocused();
+});
+
 test('can navigate to a todo list', async ({ page }) => {
 	await mockAuthenticatedApi(page);
 	await page.goto('/');

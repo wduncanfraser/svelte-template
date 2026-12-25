@@ -1,0 +1,22 @@
+#!/bin/sh
+# Expands a short BACKEND_HOST with the container's DNS search domains, before the template is rendered.
+#
+# The proxy's `resolve` looks the name up with nginx's own resolver, which doesn't apply the search domains in
+# /etc/resolv.conf. Docker's DNS answers a bare service name, but a cluster's doesn't: `todo-backend` must become
+# `todo-backend.<namespace>.svc.cluster.local`. A name with a dot, or one that resolves as it is, is left alone, and
+# so is one that doesn't resolve yet under any domain (nginx keeps trying it).
+
+case "${BACKEND_HOST:-}" in
+  "" | *.*) return 0 ;;
+esac
+
+getent hosts "$BACKEND_HOST." >/dev/null 2>&1 && return 0
+
+for domain in $(awk '$1 == "search" { for (i = 2; i <= NF; i++) print $i }' /etc/resolv.conf); do
+  if getent hosts "$BACKEND_HOST.$domain." >/dev/null 2>&1; then
+    echo "$0: BACKEND_HOST $BACKEND_HOST is $BACKEND_HOST.$domain"
+    BACKEND_HOST="$BACKEND_HOST.$domain"
+    export BACKEND_HOST
+    return 0
+  fi
+done

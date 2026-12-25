@@ -48,7 +48,7 @@
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
 		const name = newListName.trim();
-		if (!name) return;
+		if (!name || write.saving) return;
 		const body = { name, description: newListDescription.trim() || null };
 		const created = await write.run(() =>
 			createTodoList({ body, headers: { 'Idempotency-Key': createKeys.keyFor(body) } })
@@ -90,7 +90,7 @@
 			<input
 				type="text"
 				bind:value={newListName}
-				disabled={write.saving}
+				readonly={write.saving}
 				placeholder="New list name…"
 				aria-label="New list name"
 				aria-invalid={nameTooLong(newListName)}
@@ -109,7 +109,7 @@
 		<input
 			type="text"
 			bind:value={newListDescription}
-			disabled={write.saving}
+			readonly={write.saving}
 			placeholder="Description (optional)"
 			aria-label="New list description"
 			class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"

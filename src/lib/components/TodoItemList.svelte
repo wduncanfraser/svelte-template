@@ -58,7 +58,7 @@
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
 		const name = newTodoName.trim();
-		if (!name) return;
+		if (!name || write.saving) return;
 		const body = { name };
 		const created = await write.run(() =>
 			createTodoInList({
@@ -103,7 +103,7 @@
 			<input
 				type="text"
 				bind:value={newTodoName}
-				disabled={write.saving}
+				readonly={write.saving}
 				placeholder="Add a new todo…"
 				aria-label="New todo"
 				aria-invalid={nameTooLong(newTodoName)}
