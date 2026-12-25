@@ -10,6 +10,10 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # Leave the nginx version out of the Server header and error pages.
+    server_tokens off;
+    include /etc/nginx/security-headers.conf;
+
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
 
@@ -32,6 +36,7 @@ server {
     location /_app/immutable/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
+        include /etc/nginx/security-headers.conf;
         try_files $uri =404;
     }
 
@@ -39,6 +44,7 @@ server {
     # as the favicon.
     location / {
         add_header Cache-Control "no-cache";
+        include /etc/nginx/security-headers.conf;
         try_files $uri $uri/ /index.html;
     }
 }
