@@ -42,7 +42,7 @@
 			type="button"
 			onclick={() => (expanded = !expanded)}
 			aria-expanded={expanded}
-			aria-controls={detailsId}
+			aria-controls={expanded ? detailsId : undefined}
 			class="flex flex-1 items-center justify-between gap-2 text-left text-sm"
 		>
 			<span class={todo.completed ? 'text-gray-400 line-through' : 'text-gray-900'}>

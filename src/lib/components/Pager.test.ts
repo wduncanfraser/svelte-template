@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import Pager from './Pager.svelte';
 
 describe('Pager', () => {
@@ -21,5 +22,15 @@ describe('Pager', () => {
 		render(Pager, { page: 3, totalPages: 3 });
 		expect(screen.getByRole('button', { name: '← Prev' })).toBeEnabled();
 		expect(screen.getByRole('button', { name: 'Next →' })).toBeDisabled();
+	});
+
+	it('reports a move to another page', async () => {
+		const user = userEvent.setup();
+		const onchange = vi.fn();
+		render(Pager, { page: 2, totalPages: 3, onchange });
+		await user.click(screen.getByRole('button', { name: 'Next →' }));
+		expect(onchange).toHaveBeenLastCalledWith(3);
+		await user.click(screen.getByRole('button', { name: '← Prev' }));
+		expect(onchange).toHaveBeenLastCalledWith(2);
 	});
 });

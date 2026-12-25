@@ -90,15 +90,57 @@ describe('TodoListCard', () => {
 		expect(screen.getByPlaceholderText('List name')).toHaveValue('Errands');
 	});
 
-	it("limits the inputs to the contract's lengths", async () => {
+	it('saves against the version the edit started from, not one reloaded since', async () => {
+		const user = userEvent.setup();
+		const onedit = vi.fn(async () => true);
+		const { rerender } = render(TodoListCard, { list: baseList, onedit, ondelete: () => {} });
+		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
+		// Another write on the screen reloads the list while the form is open.
+		await rerender({ list: { ...baseList, name: 'Groceries', version: 3 } });
+		await user.click(screen.getByRole('button', { name: 'Save' }));
+		expect(onedit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Shopping', version: 2 }));
+	});
+
+	it('shows the latest when the save fails because the list changed elsewhere', async () => {
+		const user = userEvent.setup();
+		const onedit = async () => {
+			// The 412's reload brings the other change.
+			await view.rerender({ list: { ...baseList, name: 'Groceries', version: 3 } });
+			return false;
+		};
+		const view = render(TodoListCard, { list: baseList, onedit, ondelete: () => {} });
+		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
+		await user.type(screen.getByPlaceholderText('List name'), ' list');
+		await user.click(screen.getByRole('button', { name: 'Save' }));
+		expect(screen.getByPlaceholderText('List name')).toHaveValue('Groceries');
+	});
+
+	it('takes a name as long as the contract allows, counting characters, and no longer', async () => {
 		const user = userEvent.setup();
 		render(TodoListCard, { list: baseList, onedit: async () => true, ondelete: () => {} });
 		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
-		expect(screen.getByPlaceholderText('List name')).toHaveAttribute('maxlength', '255');
-		expect(screen.getByPlaceholderText('Description (optional)')).toHaveAttribute(
-			'maxlength',
-			'1024'
-		);
+		const nameInput = screen.getByPlaceholderText('List name');
+		await user.clear(nameInput);
+		await user.click(nameInput);
+		await user.paste('😀'.repeat(255));
+		expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+		await user.type(nameInput, '!');
+		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+		expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByText('Name is too long (256/255).')).toBeInTheDocument();
+	});
+
+	it('takes a description of any length', async () => {
+		const user = userEvent.setup();
+		const onedit = vi.fn(async () => true);
+		render(TodoListCard, { list: baseList, onedit, ondelete: () => {} });
+		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
+		const description = screen.getByPlaceholderText('Description (optional)');
+		await user.clear(description);
+		await user.click(description);
+		await user.paste('d'.repeat(2000));
+		await user.click(screen.getByRole('button', { name: 'Save' }));
+		expect(onedit).toHaveBeenCalledWith(expect.objectContaining({ description: 'd'.repeat(2000) }));
 	});
 
 	it('cancels editing without calling onedit', async () => {

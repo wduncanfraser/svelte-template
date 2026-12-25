@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NAME_MAX_LENGTH } from '#lib/api/limits.ts';
+	import { nameTooLong } from '#lib/api/limits.ts';
 	import {
 		createTodoInList,
 		deleteTodoInList,
@@ -13,6 +13,7 @@
 	import { writes } from '#lib/api/writes.svelte.ts';
 	import type { TodoResponse } from '#lib/api/client.ts';
 	import FilterTabs, { completedParam, type Filter } from './FilterTabs.svelte';
+	import NameTooLong from './NameTooLong.svelte';
 	import Pager from './Pager.svelte';
 	import TodoItem from './TodoItem.svelte';
 
@@ -97,26 +98,36 @@
 </script>
 
 <div class="space-y-6">
-	<form onsubmit={handleCreate} class="flex gap-2">
-		<input
-			type="text"
-			bind:value={newTodoName}
-			disabled={write.saving}
-			maxlength={NAME_MAX_LENGTH}
-			placeholder="Add a new todo…"
-			aria-label="New todo"
-			class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-		/>
-		<button
-			type="submit"
-			class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
-			disabled={write.saving || !newTodoName.trim()}
-		>
-			Add
-		</button>
+	<form onsubmit={handleCreate} class="space-y-1">
+		<div class="flex gap-2">
+			<input
+				type="text"
+				bind:value={newTodoName}
+				disabled={write.saving}
+				placeholder="Add a new todo…"
+				aria-label="New todo"
+				aria-invalid={nameTooLong(newTodoName)}
+				aria-describedby={nameTooLong(newTodoName) ? 'new-todo-name-hint' : undefined}
+				class="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+			/>
+			<button
+				type="submit"
+				class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
+				disabled={write.saving || !newTodoName.trim() || nameTooLong(newTodoName)}
+			>
+				Add
+			</button>
+		</div>
+		<NameTooLong name={newTodoName} id="new-todo-name-hint" />
 	</form>
 
-	<FilterTabs bind:filter onchange={() => (page = 1)} />
+	<FilterTabs
+		bind:filter
+		onchange={() => {
+			page = 1;
+			write.clearError();
+		}}
+	/>
 
 	{#if write.error}
 		<p role="alert" class="text-center text-sm text-red-500">{write.error}</p>
@@ -136,5 +147,5 @@
 		</ul>
 	{/if}
 
-	<Pager bind:page {totalPages} />
+	<Pager bind:page {totalPages} onchange={write.clearError} />
 </div>
