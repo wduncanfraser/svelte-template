@@ -2,7 +2,9 @@
 
 An opinionated SvelteKit template for static SPAs consuming a typed REST API. Encodes an API-first approach with generated TypeScript clients from an OpenAPI contract, session-cookie authentication, and a Tailwind CSS v4 UI. Intended as a starting point for new frontends rather than a tutorial project.
 
-Designed to be used alongside [ktor-koin-template](https://github.com/wduncanfraser/ktor-koin-template), a companion Ktor backend template that provides the API, authentication, and Docker network this frontend expects.
+It needs a backend for the API and sign-in. Any of the three backend templates works, since they serve the same API: [ktor-koin-template](https://github.com/wduncanfraser/ktor-koin-template) (Kotlin), [go-service-template](https://github.com/wduncanfraser/go-service-template) (Go) or [rust-service-template](https://github.com/wduncanfraser/rust-service-template) (Rust).
+
+It's one of a set of templates built on the same foundations; see [templates](https://github.com/wduncanfraser/templates).
 
 ## Tech Stack
 
@@ -86,6 +88,8 @@ Or run via Docker:
 ```bash
 docker compose up
 ```
+
+Start a backend's full stack first. Each backend puts itself on the `todo` Docker network, which this compose file joins, so switching backends needs no change here. Run one backend at a time: they publish the same ports.
 
 App is served at `http://localhost:5173` in dev mode, `http://localhost:80` in Docker.
 
