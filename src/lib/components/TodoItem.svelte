@@ -6,7 +6,10 @@
 		todo: TodoResponse;
 		ontoggle: (todo: TodoResponse) => void;
 		ondelete: (todo: TodoResponse) => void;
-		/** Disables the checkbox and delete button, while a write is in flight. */
+		/**
+		 * Disables the checkbox and delete button, while a write is in flight. The checkbox is only marked disabled
+		 * (`aria-disabled`): disabling the focused element would send the keyboard's focus back to the top of the page.
+		 */
 		disabled?: boolean;
 	}
 
@@ -28,12 +31,12 @@
 		<input
 			type="checkbox"
 			checked={todo.completed}
-			{disabled}
+			aria-disabled={disabled}
 			onchange={(event) => {
 				// Show the saved state until the reload brings the new one: if the update fails, the reloaded value
 				// is unchanged, and the box would otherwise stay flipped.
 				event.currentTarget.checked = todo.completed;
-				ontoggle(todo);
+				if (!disabled) ontoggle(todo);
 			}}
 			aria-label={todo.completed ? `Mark ${todo.name} not complete` : `Mark ${todo.name} complete`}
 			class="size-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
