@@ -2,9 +2,12 @@
 	import {
 		createTodoInList,
 		deleteTodoInList,
+		ifMatch,
 		listTodosInList,
 		updateTodoInList
 	} from '#lib/api/client.ts';
+	import { idempotencyKeys } from '#lib/api/idempotency.ts';
+	import { mutationError } from '#lib/api/problems.ts';
 	import type { TodoResponse } from '#lib/api/client.ts';
 	import TodoItem from './TodoItem.svelte';
 
@@ -23,6 +26,8 @@
 	let newTodoName = $state('');
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+	let actionError = $state<string | null>(null);
+	const createKeys = idempotencyKeys();
 
 	const filters: { label: string; value: Filter }[] = [
 		{ label: 'All', value: 'all' },
@@ -51,23 +56,36 @@
 		event.preventDefault();
 		const name = newTodoName.trim();
 		if (!name) return;
-		const result = await createTodoInList({ path: { 'list-id': listId }, body: { name } });
+		const body = { name };
+		const result = await createTodoInList({
+			path: { 'list-id': listId },
+			body,
+			headers: { 'Idempotency-Key': createKeys.keyFor(body) }
+		});
+		actionError = mutationError(result);
 		if (result.data) {
+			createKeys.done();
 			newTodoName = '';
 			await fetchTodos();
 		}
 	}
 
 	async function handleToggle(todo: TodoResponse) {
-		await updateTodoInList({
+		const result = await updateTodoInList({
 			path: { 'list-id': listId, 'todo-id': todo.id },
-			body: { name: todo.name, completed: !todo.completed }
+			body: { name: todo.name, completed: !todo.completed },
+			headers: { 'If-Match': ifMatch(todo.version) }
 		});
+		actionError = mutationError(result);
 		await fetchTodos();
 	}
 
-	async function handleDelete(id: string) {
-		await deleteTodoInList({ path: { 'list-id': listId, 'todo-id': id } });
+	async function handleDelete(todo: TodoResponse) {
+		const result = await deleteTodoInList({
+			path: { 'list-id': listId, 'todo-id': todo.id },
+			headers: { 'If-Match': ifMatch(todo.version) }
+		});
+		actionError = mutationError(result);
 		await fetchTodos();
 	}
 
@@ -108,6 +126,10 @@
 			</button>
 		{/each}
 	</div>
+
+	{#if actionError}
+		<p role="alert" class="text-center text-sm text-red-500">{actionError}</p>
+	{/if}
 
 	{#if loading}
 		<p class="text-center text-sm text-gray-400">Loading…</p>

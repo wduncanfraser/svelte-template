@@ -5,7 +5,7 @@
 	interface Props {
 		list: TodoListResponse;
 		onedit: (list: TodoListResponse) => void;
-		ondelete: (id: string) => void;
+		ondelete: (list: TodoListResponse) => void;
 	}
 
 	const { list, onedit, ondelete }: Props = $props();
@@ -86,7 +86,7 @@
 				✎
 			</button>
 			<button
-				onclick={() => ondelete(list.id)}
+				onclick={() => ondelete(list)}
 				class="text-gray-400 hover:text-red-500"
 				aria-label="Delete list"
 			>

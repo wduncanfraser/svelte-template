@@ -10,7 +10,8 @@ const baseTodo = {
 	completed: false,
 	createdBy: 'user-1',
 	createdAt: '2024-01-15T10:00:00Z',
-	updatedAt: '2024-01-16T12:30:00Z'
+	updatedAt: '2024-01-16T12:30:00Z',
+	version: 2
 };
 
 const completedTodo = {
@@ -45,12 +46,12 @@ describe('TodoItem', () => {
 		expect(ontoggle).toHaveBeenCalledExactlyOnceWith(baseTodo);
 	});
 
-	it('calls ondelete with the todo id when the delete button is clicked', async () => {
+	it('calls ondelete with the todo when the delete button is clicked', async () => {
 		const user = userEvent.setup();
 		const ondelete = vi.fn();
 		render(TodoItem, { todo: baseTodo, ontoggle: () => {}, ondelete });
 		await user.click(screen.getByRole('button', { name: 'Delete todo' }));
-		expect(ondelete).toHaveBeenCalledExactlyOnceWith('1');
+		expect(ondelete).toHaveBeenCalledExactlyOnceWith(baseTodo);
 	});
 
 	it('hides the detail panel by default', () => {

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  version: 0.1.0
+  version: 0.2.2
   title: Todo
   description: Todo API for the service templates
 servers:
@@ -51,6 +51,8 @@ paths:
       operationId: createTodoList
       tags:
         - TodoLists
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         description: The request body for creating a Todo list.
@@ -61,6 +63,9 @@ paths:
       responses:
         '201':
           description: Todo list was created successfully.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -84,6 +89,9 @@ paths:
       responses:
         '200':
           description: Todo list was retrieved successfully.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -103,6 +111,7 @@ paths:
         - TodoLists
       parameters:
         - $ref: '#/components/parameters/TodoListId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         description: The request body for updating a Todo list.
@@ -113,6 +122,9 @@ paths:
       responses:
         '200':
           description: Todo list was updated successfully.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -121,8 +133,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
@@ -134,6 +150,7 @@ paths:
         - TodoLists
       parameters:
         - $ref: '#/components/parameters/TodoListId'
+        - $ref: '#/components/parameters/IfMatch'
       responses:
         '204':
           description: Todo list was deleted successfully.
@@ -141,8 +158,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/UnexpectedError'
   /todo-lists/{list-id}/todos:
@@ -174,6 +195,7 @@ paths:
         - TodoLists
       parameters:
         - $ref: '#/components/parameters/TodoListId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         description: The request body for creating a Todo.
@@ -184,6 +206,9 @@ paths:
       responses:
         '201':
           description: Todo was created successfully.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -192,6 +217,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -210,6 +237,9 @@ paths:
       responses:
         '200':
           description: Todo was retrieved successfully.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -230,6 +260,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/TodoListId'
         - $ref: '#/components/parameters/TodoId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         description: The request body for updating a Todo.
@@ -240,6 +271,9 @@ paths:
       responses:
         '200':
           description: Todo was updated successfully.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -248,8 +282,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
@@ -262,6 +300,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/TodoListId'
         - $ref: '#/components/parameters/TodoId'
+        - $ref: '#/components/parameters/IfMatch'
       responses:
         '204':
           description: Todo was deleted successfully.
@@ -269,8 +308,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/UnexpectedError'
 components:
@@ -309,6 +352,15 @@ components:
       schema:
         type: boolean
       description: Filter for todos to only list completed vs incomplete records.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Makes the create safe to retry. The first request with a key creates the resource; a retry with the same key and the same body (byte for byte) gets the first response again and creates nothing. Reusing a key with a different body, or on another endpoint, is a 422 with the `IDEMPOTENCY_KEY_REUSED` code. Keys are scoped to the user and remembered for 24 hours by default. A request that fails isn't remembered, so it can be retried with the same key.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
     TodoListId:
       name: list-id
       in: path
@@ -316,6 +368,16 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/TodoListId'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: Makes the change conditional on the resource's version (RFC 9110). Send the `ETag` from the response the client last read, or `*` to require only that the resource exists. Comparison is strong, so a weak tag (`W/"3"`) never matches. If no listed tag matches the current version, nothing changes and the response is a 412. Without the header, the change applies whatever the version.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 1024
+        pattern: ^(\*|(W/)?"[^"\s]*"( *, *(W/)?"[^"\s]*")*)$
     TodoId:
       name: todo-id
       in: path
@@ -357,6 +419,7 @@ components:
 
             - `FIELD_REQUIRED`: A required field or parameter is missing
             - `GENERIC_VALIDATION_ERROR`: The value is invalid for a reason no other validation code describes
+            - `IDEMPOTENCY_KEY_REUSED`: The `Idempotency-Key` was already used for a different request
             - `INVALID_FORMAT`: The value has the wrong type or could not be converted to the expected format
             - `INVALID_SIZE`: The length of the value is not within constraints
             - `REQUEST_DESERIALIZATION_ERROR`: The request body could not be parsed
@@ -419,6 +482,12 @@ components:
       description: Date and time which updates automatically when the resource is updated.
       format: date-time
       example: '2020-01-13T09:25:56Z'
+    Version:
+      type: integer
+      format: int64
+      minimum: 1
+      description: 'The resource''s version: 1 when created, and one higher after each update. Its `ETag` is this number in double quotes, so a client can send `If-Match` for an item from a listing without reading it first.'
+      example: 3
     TodoResponse:
       type: object
       description: A todo item.
@@ -430,6 +499,7 @@ components:
         - createdBy
         - createdAt
         - updatedAt
+        - version
       properties:
         id:
           $ref: '#/components/schemas/TodoId'
@@ -451,6 +521,8 @@ components:
           $ref: '#/components/schemas/CreatedAt'
         updatedAt:
           $ref: '#/components/schemas/UpdatedAt'
+        version:
+          $ref: '#/components/schemas/Version'
       example:
         id: e3c205bd-7293-4fe0-9da9-8279a0e54ab1
         todoListId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
@@ -460,6 +532,7 @@ components:
         createdBy: '123456789012345678'
         createdAt: '2019-08-24T14:15:22Z'
         updatedAt: '2020-01-13T09:25:56Z'
+        version: 3
     PaginationMetadata:
       type: object
       required:
@@ -501,6 +574,7 @@ components:
         - createdBy
         - createdAt
         - updatedAt
+        - version
       properties:
         id:
           $ref: '#/components/schemas/TodoListId'
@@ -515,6 +589,8 @@ components:
           $ref: '#/components/schemas/CreatedAt'
         updatedAt:
           $ref: '#/components/schemas/UpdatedAt'
+        version:
+          $ref: '#/components/schemas/Version'
       example:
         id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
         name: Shopping
@@ -522,6 +598,7 @@ components:
         createdBy: '123456789012345678'
         createdAt: '2019-08-24T14:15:22Z'
         updatedAt: '2020-01-13T09:25:56Z'
+        version: 3
     NullableTodoListDescription:
       type: string
       description: An optional description of the Todo list. `null` is the same as leaving it out.
@@ -625,3 +702,22 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: Forbidden. The user can read the resource but lacks the permission this operation needs, such as `can_write` or `can_delete`. A user who can't read it at all gets a 404 instead, so its existence isn't revealed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    PreconditionFailed:
+      description: The resource has changed since the `If-Match` tag was read. Read it again and retry.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+  headers:
+    ETag:
+      description: 'The resource''s current version as a strong entity tag: its `version`, in double quotes. Send it back in `If-Match` to update or delete the resource only if nothing has changed it since.'
+      required: true
+      schema:
+        type: string
+        example: '"3"'
