@@ -58,6 +58,7 @@
 					<nav class="flex gap-4 text-sm">
 						<a
 							href={listsHref}
+							aria-current={page.url.pathname === listsHref ? 'page' : undefined}
 							class={page.url.pathname === listsHref
 								? 'font-medium text-indigo-600'
 								: 'text-gray-500 hover:text-gray-700'}
@@ -66,6 +67,7 @@
 						</a>
 						<a
 							href={todosHref}
+							aria-current={page.url.pathname === todosHref ? 'page' : undefined}
 							class={page.url.pathname === todosHref
 								? 'font-medium text-indigo-600'
 								: 'text-gray-500 hover:text-gray-700'}

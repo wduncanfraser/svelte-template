@@ -51,7 +51,9 @@ Auth is session-cookie based (httpOnly, set by the backend after Discord OAuth).
 
 - Updates and deletes send `If-Match: ifMatch(resource.version)`. Pass the whole resource to handlers (e.g. `ondelete(todo)`), not just its id, so the version travels with it. A 412 means it changed elsewhere: show the message and refetch.
 - Creates send `'Idempotency-Key': keys.keyFor(body)` from an `idempotencyKeys()` per form, and call `keys.done()` on success.
-- Set an `actionError` from `mutationError(result)` after every create, update and delete, and show it with `role="alert"`.
+- Run every create, update and delete through the screen's `writes(reload)` (`src/lib/api/writes.svelte.ts`): `write.run(() => sdkCall(...))`. It sets `write.saving` while the request is in flight, keeps `write.error` from `mutationError(result)`, and reloads. Disable the screen's write controls while `write.saving` (rows take a `disabled` prop), and show `write.error` with `role="alert"`.
+- After a fetch, set `page = lastPage(page, totalPages, rows.length)` (`src/lib/api/paging.ts`), so deleting the last item on the last page moves back a page.
+- Give each input an `aria-label`, and name row buttons after their row (`Delete <name>`).
 
 ### Structure
 
@@ -61,6 +63,8 @@ src/lib/
   api/client.ts          # Configures generated client; signs out on a 401; ifMatch()
   api/idempotency.ts     # Idempotency keys for create forms
   api/problems.ts        # mutationError(): the message for a failed write
+  api/paging.ts          # lastPage(): stay on a page that exists after a delete
+  api/writes.svelte.ts   # writes(): a screen's writes, with `saving` and the error
   auth.svelte.ts         # Auth status, checkAuth(), signedOut() and logout()
   contracts/todo.yaml    # OpenAPI contract (do not edit — update from backend)
   generated/todo/        # Generated API client (do not edit)
@@ -70,6 +74,8 @@ src/lib/
     TodoListCard.svelte     # Single todo list row (inline edit/delete/link)
     TodoLists.svelte        # Todo lists index (CRUD)
     AllTodos.svelte         # Cross-list todos view (filter/toggle/delete)
+    FilterTabs.svelte       # All/Active/Completed filter (aria-pressed)
+    Pager.svelte            # Prev/Next pagination
 src/routes/
   +layout.ts                # Disables SSR (SPA mode)
   +layout.svelte            # Auth gate + app shell with nav

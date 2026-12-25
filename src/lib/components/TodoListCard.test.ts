@@ -50,14 +50,14 @@ describe('TodoListCard', () => {
 		const user = userEvent.setup();
 		const ondelete = vi.fn();
 		render(TodoListCard, { list: baseList, onedit: () => {}, ondelete });
-		await user.click(screen.getByRole('button', { name: 'Delete list' }));
+		await user.click(screen.getByRole('button', { name: 'Delete Shopping' }));
 		expect(ondelete).toHaveBeenCalledWith(baseList);
 	});
 
 	it('shows an edit form when the edit button is clicked', async () => {
 		const user = userEvent.setup();
 		render(TodoListCard, { list: baseList, onedit: () => {}, ondelete: () => {} });
-		await user.click(screen.getByRole('button', { name: 'Edit list' }));
+		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
 		expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 	});
@@ -66,7 +66,7 @@ describe('TodoListCard', () => {
 		const user = userEvent.setup();
 		const onedit = vi.fn();
 		render(TodoListCard, { list: baseList, onedit, ondelete: () => {} });
-		await user.click(screen.getByRole('button', { name: 'Edit list' }));
+		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
 		const nameInput = screen.getByPlaceholderText('List name');
 		await user.clear(nameInput);
 		await user.type(nameInput, 'Errands');
@@ -78,9 +78,15 @@ describe('TodoListCard', () => {
 		const user = userEvent.setup();
 		const onedit = vi.fn();
 		render(TodoListCard, { list: baseList, onedit, ondelete: () => {} });
-		await user.click(screen.getByRole('button', { name: 'Edit list' }));
+		await user.click(screen.getByRole('button', { name: 'Edit Shopping' }));
 		await user.click(screen.getByRole('button', { name: 'Cancel' }));
 		expect(onedit).not.toHaveBeenCalled();
 		expect(screen.getByText('Shopping')).toBeInTheDocument();
+	});
+
+	it('disables editing and deleting while a write is in flight', () => {
+		render(TodoListCard, { list: baseList, onedit: () => {}, ondelete: () => {}, disabled: true });
+		expect(screen.getByRole('button', { name: 'Edit Shopping' })).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Delete Shopping' })).toBeDisabled();
 	});
 });
