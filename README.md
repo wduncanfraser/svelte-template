@@ -97,9 +97,10 @@ When the backend publishes a new contract version, update `src/lib/contracts/tod
 
 ## Running Locally
 
-Requires the backend running at `http://localhost:8080`.
+Requires the backend running at `http://localhost:8080`. Install the dependencies once, then start the dev server:
 
 ```bash
+pnpm install
 pnpm dev
 ```
 
@@ -128,6 +129,8 @@ App is served at `http://localhost:5173` in dev mode, `http://localhost:80` in D
 | `pnpm svelte-check`  | TypeScript + Svelte type check                           |
 | `pnpm generate-api`  | Regenerate API client from `src/lib/contracts/todo.yaml` |
 
+Before the first `pnpm test:e2e`, install the browser Playwright runs: `pnpm exec playwright install chromium`.
+
 ## Environment Variables
 
 | Variable       | Default | Description                                            |
@@ -135,7 +138,7 @@ App is served at `http://localhost:5173` in dev mode, `http://localhost:80` in D
 | `BACKEND_HOST` | —       | Backend service hostname for nginx proxying (required) |
 | `BACKEND_PORT` | —       | Backend service port for nginx proxying (required)     |
 
-`BACKEND_HOST` and `BACKEND_PORT` are substituted into the nginx config when the container starts, via `envsubst`. nginx looks the host up again as its DNS answer expires, so the backend can be replaced (a new container, a new address) without restarting the frontend. A name that only resolves with one of the container's DNS search domains, such as a Kubernetes Service's `todo-backend` or `todo-backend.other-namespace`, is expanded with it at startup, since nginx's own lookups don't apply them. A name that doesn't resolve at all is logged as a warning.
+`BACKEND_HOST` and `BACKEND_PORT` are substituted into the nginx config when the container starts, via `envsubst`. nginx looks the host up again as its DNS answer expires, so the backend can be replaced (a new container, a new address) without restarting the frontend. A name that only resolves with one of the container's DNS search domains, such as a Kubernetes Service's `todo-backend` or `todo-backend.other-namespace`, is expanded with it at startup, since nginx's own lookups don't apply them. A name that doesn't resolve at all is logged as a warning. The name must resolve through DNS: nginx doesn't read `/etc/hosts`, so an entry added there (compose's `extra_hosts`, Kubernetes' `hostAliases`) isn't used.
 
 The app always calls the API on its own origin, at `/api/v1`. nginx (or the Vite dev server) passes `/api/`, `/login`, `/logout` and `/callback` to the backend. So the session cookie is first-party, no CORS setup is needed, and one image works in every environment.
 
