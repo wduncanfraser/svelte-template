@@ -15,6 +15,10 @@ updates:
     day: saturday
     time: "08:00"
     timezone: America/Chicago
+  # pnpm refuses packages published less than a day ago (minimumReleaseAge), so a bump to one would fail
+  # `pnpm install --frozen-lockfile`. Waiting as long keeps that protection on.
+  cooldown:
+    default-days: 1
   open-pull-requests-limit: 20
   groups:
     svelte:

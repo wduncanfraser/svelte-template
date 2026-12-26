@@ -1,11 +1,11 @@
 # Image tags are written out in each FROM so Dependabot can see and bump them.
-FROM node:24.24.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 
 WORKDIR /app
 
-RUN corepack enable pnpm
-
 COPY package.json pnpm-lock.yaml ./
+# Node 25 and later ship without Corepack: install the pnpm that package.json's packageManager pins.
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
 RUN pnpm install --frozen-lockfile
 
 COPY . .
