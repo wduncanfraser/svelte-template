@@ -13,7 +13,7 @@ RUN pnpm build
 
 
 # nginx's official non-root image: it runs as the nginx user and listens on 8080.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine AS serve
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS serve
 
 COPY --from=build /app/build /usr/share/nginx/html
 # The template is rendered with BACKEND_HOST and BACKEND_PORT at start. The proxy snippet it includes stays out of
