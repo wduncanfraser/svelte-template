@@ -12,7 +12,7 @@ It's one of a set of templates built on the same foundations; see [templates](ht
 
 - SvelteKit 3 (adapter-static, SPA mode)
 - Svelte 5 (runes)
-- Node 24 (Krypton LTS), pnpm
+- Node 26 (Lithium LTS), pnpm 11
 
 **API**
 
