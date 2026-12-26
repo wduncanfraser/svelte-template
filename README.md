@@ -138,7 +138,7 @@ Before the first `pnpm test:e2e`, install the browser Playwright runs: `pnpm exe
 | `BACKEND_HOST` | —       | Backend service hostname for nginx proxying (required) |
 | `BACKEND_PORT` | —       | Backend service port for nginx proxying (required)     |
 
-`BACKEND_HOST` and `BACKEND_PORT` are substituted into the nginx config when the container starts, via `envsubst`. nginx looks the host up again as its DNS answer expires, so the backend can be replaced (a new container, a new address) without restarting the frontend. A name that only resolves with one of the container's DNS search domains, such as a Kubernetes Service's `todo-backend` or `todo-backend.other-namespace`, is expanded with it at startup, since nginx's own lookups don't apply them. A name that doesn't resolve at all is logged as a warning. The name must resolve through DNS: nginx doesn't read `/etc/hosts`, so an entry added there (compose's `extra_hosts`, Kubernetes' `hostAliases`) isn't used.
+`BACKEND_HOST` and `BACKEND_PORT` are substituted into the nginx config when the container starts, via `envsubst`. nginx looks the host up once, at startup, so it won't start until the name resolves (compose restarts it until the backend is up). A Kubernetes Service keeps its address, so that's all it needs. In compose, restart the frontend after recreating the backend container, since the new container may get a new address.
 
 The app always calls the API on its own origin, at `/api/v1`. nginx (or the Vite dev server) passes `/api/`, `/login`, `/logout` and `/callback` to the backend. So the session cookie is first-party, no CORS setup is needed, and one image works in every environment.
 
