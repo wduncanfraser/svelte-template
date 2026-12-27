@@ -1,8 +1,29 @@
 import type { Page } from '@playwright/test';
+import type {
+	PaginationMetadata,
+	TodoListResponse,
+	TodoResponse
+} from '#lib/generated/todo/types.gen.ts';
+
+// Ids are UUIDs, as the API's are.
+export const LIST_1 = '6f1c0b2e-3d4a-4f5b-8c6d-7e8f9a0b1c2d';
+export const LIST_2 = '8a2d1c3f-4e5b-4a6c-9d7e-0f1a2b3c4d5e';
+const LIST_3 = '9b3e2d4a-5f6c-4b7d-8e8f-1a2b3c4d5e6f';
+const TODO_1 = '1c4f3e5b-6a7d-4c8e-9f0a-2b3c4d5e6f7a';
+const TODO_2 = '2d5a4f6c-7b8e-4d9f-8a1b-3c4d5e6f7a8b';
+const TODO_3 = '3e6b5a7d-8c9f-4e0a-9b2c-4d5e6f7a8b9c';
+
+/** A listing's body, as the API sends it. */
+export function listing<T>(
+	data: T[],
+	{ page = 1, totalPages = 1, totalRows = data.length }: Partial<PaginationMetadata> = {}
+): { data: T[]; pagination: PaginationMetadata } {
+	return { data, pagination: { page, pageSize: 20, totalPages, totalRows } };
+}
 
 export const mockTodoLists = [
 	{
-		id: 'list-1',
+		id: LIST_1,
 		name: 'Groceries',
 		description: 'Weekly shopping',
 		createdBy: 'user-1',
@@ -11,19 +32,19 @@ export const mockTodoLists = [
 		version: 1
 	},
 	{
-		id: 'list-2',
+		id: LIST_2,
 		name: 'Work tasks',
 		createdBy: 'user-1',
 		createdAt: '2024-01-15T09:00:00Z',
 		updatedAt: '2024-01-15T09:00:00Z',
 		version: 4
 	}
-];
+] satisfies TodoListResponse[];
 
 export const mockTodos = [
 	{
-		id: '1',
-		todoListId: 'list-1',
+		id: TODO_1,
+		todoListId: LIST_1,
 		name: 'Buy groceries',
 		completed: false,
 		createdBy: 'user-1',
@@ -32,8 +53,8 @@ export const mockTodos = [
 		version: 1
 	},
 	{
-		id: '2',
-		todoListId: 'list-1',
+		id: TODO_2,
+		todoListId: LIST_1,
 		name: 'Walk the dog',
 		completed: true,
 		createdBy: 'user-1',
@@ -42,7 +63,7 @@ export const mockTodos = [
 		completedAt: '2024-01-14T10:00:00Z',
 		version: 3
 	}
-];
+] satisfies TodoResponse[];
 
 interface MockOptions {
 	/** Answer every update and delete with a 412, as if someone else changed the resource first. */
@@ -93,13 +114,13 @@ export async function mockAuthenticatedApi(page: Page, options: MockOptions = {}
 					contentType: 'application/json',
 					headers: { ETag: '"1"' },
 					body: JSON.stringify({
-						id: 'list-3',
+						id: LIST_3,
 						name: 'New list',
 						createdBy: 'user-1',
 						createdAt: new Date().toISOString(),
 						updatedAt: new Date().toISOString(),
 						version: 1
-					})
+					} satisfies TodoListResponse)
 				});
 			}
 			return route.fulfill({
@@ -107,15 +128,15 @@ export async function mockAuthenticatedApi(page: Page, options: MockOptions = {}
 				contentType: 'application/json',
 				headers: { ETag: '"1"' },
 				body: JSON.stringify({
-					id: '3',
-					todoListId: 'list-1',
+					id: TODO_3,
+					todoListId: LIST_1,
 					name: 'New todo',
 					completed: false,
 					createdBy: 'user-1',
 					createdAt: new Date().toISOString(),
 					updatedAt: new Date().toISOString(),
 					version: 1
-				})
+				} satisfies TodoResponse)
 			});
 		}
 
@@ -130,14 +151,14 @@ export async function mockAuthenticatedApi(page: Page, options: MockOptions = {}
 			return route.fulfill({
 				status: 200,
 				contentType: 'application/json',
-				body: JSON.stringify({ data: mockTodoLists, pagination: { totalPages: 1 } })
+				body: JSON.stringify(listing(mockTodoLists))
 			});
 		}
 
 		route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify({ data: mockTodos, pagination: { totalPages: 1 } })
+			body: JSON.stringify(listing(mockTodos))
 		});
 	});
 }
