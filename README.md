@@ -59,6 +59,7 @@ src/lib/
   api/idempotency.ts        # Idempotency keys for create forms
   api/problems.ts           # mutationError(): the message for a failed write
   api/latest.ts             # latest(): drop a response a newer fetch has replaced
+  api/limits.ts             # NAME_MAX_LENGTH and nameTooLong(): names counted in code points
   api/paging.ts             # lastPage(): stay on a page that exists after a delete
   api/writes.svelte.ts      # writes(): a screen's writes, with `saving` and the error
   auth.svelte.ts            # Auth status, checkAuth(), signedOut() and logout()
@@ -72,6 +73,7 @@ src/lib/
     AllTodos.svelte         # Cross-list todos view (filter/toggle/delete)
     FilterTabs.svelte       # All/Active/Completed filter (aria-pressed)
     Pager.svelte            # Prev/Next pagination
+    NameTooLong.svelte      # The message for a name over the limit
 src/routes/
   +layout.ts                # Disables SSR (SPA mode)
   +layout.svelte            # Auth gate + app shell with nav
@@ -97,9 +99,10 @@ When the backend publishes a new contract version, update `src/lib/contracts/tod
 
 ## Running Locally
 
-Requires the backend running at `http://localhost:8080`. Install the dependencies once, then start the dev server:
+Requires the backend running at `http://localhost:8080`. Node 26 doesn't include Corepack, so install pnpm 11 first (the exact version is `packageManager` in `package.json`). Then install the dependencies once and start the dev server:
 
 ```bash
+npm install -g pnpm@11
 pnpm install
 pnpm dev
 ```

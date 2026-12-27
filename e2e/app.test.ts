@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { mockAuthenticatedApi, mockTodoLists, mockTodos, mockUnauthenticatedApi } from './fixtures';
+import {
+	LIST_1,
+	LIST_2,
+	listing,
+	mockAuthenticatedApi,
+	mockTodoLists,
+	mockTodos,
+	mockUnauthenticatedApi
+} from './fixtures';
 
 test('shows login screen when unauthenticated', async ({ page }) => {
 	await mockUnauthenticatedApi(page);
@@ -38,7 +46,7 @@ test('can navigate to a todo list', async ({ page }) => {
 	await mockAuthenticatedApi(page);
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Groceries' }).click();
-	await expect(page).toHaveURL(/\/lists\/list-1/);
+	await expect(page).toHaveURL(new RegExp(`/lists/${LIST_1}$`));
 	await expect(page.getByText('Buy groceries')).toBeVisible();
 });
 
@@ -164,10 +172,16 @@ test('deleting the only item on the last page moves back a page', async ({ page 
 		return route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify({ data, pagination: { totalPages: deleted ? 1 : 2 } })
+			body: JSON.stringify(
+				listing(data, {
+					page: onPage2 ? 2 : 1,
+					totalPages: deleted ? 1 : 2,
+					totalRows: deleted ? 1 : 2
+				})
+			)
 		});
 	});
-	await page.route('/api/v1/todo-lists/list-2', (route) => {
+	await page.route(`/api/v1/todo-lists/${LIST_2}`, (route) => {
 		deleted = true;
 		return route.fulfill({ status: 204 });
 	});
@@ -276,7 +290,7 @@ test('a slow response for an earlier filter is dropped', async ({ page }) => {
 		return route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify({ data, pagination: { totalPages: 1 } })
+			body: JSON.stringify(listing(data))
 		});
 	});
 	await page.goto('/todos');
